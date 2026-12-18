@@ -2,7 +2,11 @@ import csv
 
 import json
 
+import secrets
+
 import time
+
+from datetime import timedelta
 
 from functools import wraps
 
@@ -36,7 +40,9 @@ from django.views.decorators.http import require_POST
 
 from .decorators import role_required, permission_required
 
-from .models import AuditLog, Module, Role, RolePermission, UserProfile, Hostel, PermissionElement, RoleElementPermission, get_or_create_student_role
+from .models import AuditLog, Module, Role, RolePermission, UserProfile, Hostel, PermissionElement, RoleElementPermission, PasswordResetOTP, get_or_create_student_role
+
+from .sms import find_users_by_phone, mask_phone_number, send_otp_sms
 
 from hms.utils import file_to_base64
 
@@ -376,6 +382,313 @@ class LogoutView(View):
     def get(self, request):
 
         return self.post(request)
+
+
+# ---------------------------------------------------------------------------
+# Forgot Password with Mobile Number (OTP)
+# ---------------------------------------------------------------------------
+
+def _clear_password_reset_session(request):
+    request.session.pop('pwd_reset_token', None)
+    request.session.pop('pwd_reset_demo_otp', None)
+
+
+def _issue_password_reset_otp(request, normalized_phone, matched_users):
+    """Rate-limits, creates, and dispatches a 6-digit OTP for mobile password reset."""
+    now = timezone.now()
+    client_ip = get_client_ip(request)
+
+    latest_otp = PasswordResetOTP.objects.filter(
+        phone_number=normalized_phone,
+        is_used=False,
+    ).order_by('-created_at').first()
+
+    if latest_otp:
+        elapsed = (now - latest_otp.created_at).total_seconds()
+        if elapsed < PasswordResetOTP.RESEND_COOLDOWN_SECONDS:
+            wait_sec = max(1, int(PasswordResetOTP.RESEND_COOLDOWN_SECONDS - elapsed))
+            return None, f"Please wait {wait_sec} seconds before requesting another OTP."
+
+    window_start = now - timedelta(minutes=15)
+    phone_recent_count = PasswordResetOTP.objects.filter(
+        phone_number=normalized_phone,
+        created_at__gte=window_start,
+    ).count()
+    if phone_recent_count >= 5:
+        return None, "Too many OTP requests for this mobile number. Please wait 15 minutes and try again."
+
+    if client_ip:
+        ip_recent_count = PasswordResetOTP.objects.filter(
+            ip_address=client_ip,
+            created_at__gte=window_start,
+        ).count()
+        if ip_recent_count >= 10:
+            return None, "Too many OTP requests from this network. Please try again later."
+
+    # Invalidate any earlier active OTPs for this phone number
+    PasswordResetOTP.objects.filter(
+        phone_number=normalized_phone,
+        is_used=False,
+    ).update(is_used=True)
+
+    raw_otp = f"{secrets.randbelow(900000) + 100000}"
+    otp_record = PasswordResetOTP(
+        phone_number=normalized_phone,
+        user=matched_users[0] if len(matched_users) == 1 else None,
+        token=secrets.token_urlsafe(32),
+        ip_address=client_ip,
+        expires_at=now + timedelta(minutes=PasswordResetOTP.EXPIRY_MINUTES),
+    )
+    otp_record.set_otp(raw_otp)
+    otp_record.save()
+
+    try:
+        settings_obj = SystemSettings.get_settings()
+        system_name = getattr(settings_obj, 'system_name', None) or 'Hostel Management System'
+    except Exception:
+        system_name = 'Hostel Management System'
+
+    sms_result = send_otp_sms(normalized_phone, raw_otp, system_name=system_name)
+    if not sms_result.get('sent'):
+        otp_record.is_used = True
+        otp_record.save(update_fields=['is_used'])
+        return None, sms_result.get('error') or "Failed to send OTP SMS. Please try again."
+
+    request.session['pwd_reset_token'] = otp_record.token
+    if sms_result.get('demo_otp'):
+        request.session['pwd_reset_demo_otp'] = sms_result['demo_otp']
+    else:
+        request.session.pop('pwd_reset_demo_otp', None)
+
+    return otp_record, None
+
+
+def _get_active_reset_otp(request):
+    token = request.session.get('pwd_reset_token')
+    if not token:
+        return None
+    return PasswordResetOTP.objects.filter(token=token, is_used=False).first()
+
+
+class ForgotPasswordView(View):
+    def get(self, request):
+        return render(request, 'authentication/forgot_password.html')
+
+    def post(self, request):
+        phone_number = request.POST.get('phone_number', '').strip()
+        if not phone_number:
+            messages.error(request, 'Please enter your registered mobile number.')
+            return render(request, 'authentication/forgot_password.html')
+
+        try:
+            normalized_phone, matched_users, has_locked = find_users_by_phone(phone_number)
+        except ValidationError as exc:
+            messages.error(request, exc.message if hasattr(exc, 'message') else 'Enter a valid mobile number.')
+            return render(request, 'authentication/forgot_password.html', {'fieldValues': {'phone_number': phone_number}})
+
+        if not matched_users:
+            if has_locked:
+                messages.error(request, 'Your account has been locked. Contact an administrator.')
+            else:
+                messages.error(request, 'No active account found with this mobile number.')
+            return render(request, 'authentication/forgot_password.html', {'fieldValues': {'phone_number': phone_number}})
+
+        otp_record, error = _issue_password_reset_otp(request, normalized_phone, matched_users)
+        if error:
+            messages.error(request, error)
+            return render(request, 'authentication/forgot_password.html', {'fieldValues': {'phone_number': phone_number}})
+
+        messages.success(request, f"A 6-digit OTP has been sent to {mask_phone_number(normalized_phone)}.")
+        return redirect('verify_reset_otp')
+
+
+class VerifyResetOTPView(View):
+    def _render_verify(self, request, otp_record):
+        elapsed = (timezone.now() - otp_record.created_at).total_seconds()
+        resend_remaining = max(0, int(PasswordResetOTP.RESEND_COOLDOWN_SECONDS - elapsed))
+        return render(request, 'authentication/verify_reset_otp.html', {
+            'masked_phone': mask_phone_number(otp_record.phone_number),
+            'resend_remaining': resend_remaining,
+            'demo_otp': request.session.get('pwd_reset_demo_otp'),
+            'expires_in_minutes': PasswordResetOTP.EXPIRY_MINUTES,
+        })
+
+    def get(self, request):
+        otp_record = _get_active_reset_otp(request)
+        if not otp_record or otp_record.is_expired():
+            _clear_password_reset_session(request)
+            messages.error(request, 'Your OTP session has expired. Please enter your mobile number again.')
+            return redirect('forgot_password')
+
+        if otp_record.is_verified:
+            return redirect('reset_password_otp')
+
+        return self._render_verify(request, otp_record)
+
+    def post(self, request):
+        otp_record = _get_active_reset_otp(request)
+        if not otp_record or otp_record.is_expired():
+            _clear_password_reset_session(request)
+            messages.error(request, 'Your OTP has expired. Please request a new one.')
+            return redirect('forgot_password')
+
+        if otp_record.is_verified:
+            return redirect('reset_password_otp')
+
+        raw_otp = ''.join(ch for ch in request.POST.get('otp', '').strip() if ch.isdigit())
+        if len(raw_otp) != 6:
+            messages.error(request, 'Please enter the 6-digit OTP.')
+            return self._render_verify(request, otp_record)
+
+        if otp_record.attempts >= PasswordResetOTP.MAX_ATTEMPTS:
+            otp_record.is_used = True
+            otp_record.save(update_fields=['is_used'])
+            _clear_password_reset_session(request)
+            messages.error(request, 'Too many incorrect OTP attempts. Please request a new OTP.')
+            return redirect('forgot_password')
+
+        if not otp_record.check_otp(raw_otp):
+            otp_record.attempts += 1
+            remaining = PasswordResetOTP.MAX_ATTEMPTS - otp_record.attempts
+            if remaining <= 0:
+                otp_record.is_used = True
+                otp_record.save(update_fields=['attempts', 'is_used'])
+                _clear_password_reset_session(request)
+                messages.error(request, 'Too many incorrect OTP attempts. Please request a new OTP.')
+                return redirect('forgot_password')
+
+            otp_record.save(update_fields=['attempts'])
+            messages.error(request, f'Invalid OTP. {remaining} attempt(s) remaining.')
+            return self._render_verify(request, otp_record)
+
+        otp_record.is_verified = True
+        otp_record.verified_at = timezone.now()
+        otp_record.save(update_fields=['is_verified', 'verified_at'])
+        request.session.pop('pwd_reset_demo_otp', None)
+        messages.success(request, 'OTP verified successfully. Please set your new password.')
+        return redirect('reset_password_otp')
+
+
+class ResendResetOTPView(View):
+    def post(self, request):
+        otp_record = _get_active_reset_otp(request)
+        if not otp_record or otp_record.is_verified:
+            _clear_password_reset_session(request)
+            messages.error(request, 'Session expired. Please enter your mobile number again.')
+            return redirect('forgot_password')
+
+        try:
+            normalized_phone, matched_users, _ = find_users_by_phone(otp_record.phone_number)
+        except ValidationError:
+            _clear_password_reset_session(request)
+            messages.error(request, 'Unable to verify mobile number. Please try again.')
+            return redirect('forgot_password')
+
+        if not matched_users:
+            _clear_password_reset_session(request)
+            messages.error(request, 'No active account found with this mobile number.')
+            return redirect('forgot_password')
+
+        new_otp, error = _issue_password_reset_otp(request, normalized_phone, matched_users)
+        if error:
+            messages.error(request, error)
+        else:
+            messages.success(request, f"A new OTP has been sent to {mask_phone_number(normalized_phone)}.")
+        return redirect('verify_reset_otp')
+
+
+class ResetPasswordWithOTPView(View):
+    def _get_verified_context(self, request):
+        otp_record = _get_active_reset_otp(request)
+        if not otp_record or not otp_record.is_verified or otp_record.is_expired():
+            return None, []
+        try:
+            _, matched_users, _ = find_users_by_phone(otp_record.phone_number)
+        except ValidationError:
+            return None, []
+        return otp_record, matched_users
+
+    def get(self, request):
+        otp_record, matched_users = self._get_verified_context(request)
+        if not otp_record or not matched_users:
+            _clear_password_reset_session(request)
+            messages.error(request, 'Please verify your mobile OTP before resetting your password.')
+            return redirect('forgot_password')
+
+        return render(request, 'authentication/reset_password_otp.html', {
+            'matched_users': matched_users,
+            'masked_phone': mask_phone_number(otp_record.phone_number),
+        })
+
+    def post(self, request):
+        otp_record, matched_users = self._get_verified_context(request)
+        if not otp_record or not matched_users:
+            _clear_password_reset_session(request)
+            messages.error(request, 'Your verification session has expired. Please start again.')
+            return redirect('forgot_password')
+
+        if len(matched_users) == 1:
+            target_user = matched_users[0]
+        else:
+            selected_id = request.POST.get('user_id', '').strip()
+            target_user = next((u for u in matched_users if str(u.pk) == selected_id), None)
+            if not target_user:
+                messages.error(request, 'Please select the account you want to reset.')
+                return render(request, 'authentication/reset_password_otp.html', {
+                    'matched_users': matched_users,
+                    'masked_phone': mask_phone_number(otp_record.phone_number),
+                })
+
+        new_password = request.POST.get('new_password', '')
+        confirm_password = request.POST.get('confirm_password', '')
+
+        if not new_password or not confirm_password:
+            messages.error(request, 'Please fill in both password fields.')
+            return render(request, 'authentication/reset_password_otp.html', {
+                'matched_users': matched_users,
+                'masked_phone': mask_phone_number(otp_record.phone_number),
+            })
+
+        if new_password != confirm_password:
+            messages.error(request, 'Passwords do not match.')
+            return render(request, 'authentication/reset_password_otp.html', {
+                'matched_users': matched_users,
+                'masked_phone': mask_phone_number(otp_record.phone_number),
+            })
+
+        from django.contrib.auth.password_validation import validate_password
+        try:
+            validate_password(new_password, user=target_user)
+        except ValidationError as exc:
+            for err in exc.messages:
+                messages.error(request, err)
+            return render(request, 'authentication/reset_password_otp.html', {
+                'matched_users': matched_users,
+                'masked_phone': mask_phone_number(otp_record.phone_number),
+            })
+
+        target_user.set_password(new_password)
+        target_user.save()
+
+        profile = getattr(target_user, 'profile', None)
+        if profile:
+            profile.password_changed_at = timezone.now()
+            profile.save(update_fields=['password_changed_at'])
+
+        otp_record.is_used = True
+        otp_record.user = target_user
+        otp_record.save(update_fields=['is_used', 'user'])
+        _clear_password_reset_session(request)
+
+        log_action(
+            target_user,
+            'password_reset',
+            target_user,
+            details=f"Self-service password reset via mobile OTP ({mask_phone_number(otp_record.phone_number)})",
+            request=request,
+        )
+        messages.success(request, 'Your password has been reset successfully. Please sign in with your new password.')
+        return redirect('login')
 
 
 

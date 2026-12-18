@@ -841,6 +841,50 @@ def get_or_create_student_role():
     return role
 
 
+class PasswordResetOTP(models.Model):
+    """Stores hashed, short-lived mobile OTPs for self-service password reset."""
+
+    MAX_ATTEMPTS = 5
+    EXPIRY_MINUTES = 10
+    RESEND_COOLDOWN_SECONDS = 60
+
+    phone_number = models.CharField(max_length=20, db_index=True)
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='password_reset_otps',
+    )
+    otp_hash = models.CharField(max_length=128)
+    token = models.CharField(max_length=64, unique=True, db_index=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    is_verified = models.BooleanField(default=False)
+    is_used = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    verified_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"PasswordResetOTP({self.phone_number}, verified={self.is_verified}, used={self.is_used})"
+
+    def is_expired(self):
+        return timezone.now() > self.expires_at
+
+    def set_otp(self, raw_otp):
+        from django.contrib.auth.hashers import make_password
+        self.otp_hash = make_password(str(raw_otp))
+
+    def check_otp(self, raw_otp):
+        from django.contrib.auth.hashers import check_password
+        return check_password(str(raw_otp), self.otp_hash)
+
+
+
 
 
 

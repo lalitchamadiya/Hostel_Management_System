@@ -999,3 +999,129 @@ class MaintenanceModeComprehensiveTests(TestCase):
         self.settings.refresh_from_db()
         self.assertTrue(self.settings.maintenance_mode)
 
+
+class MobileForgotPasswordTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='student101', password='OldPassword@123')
+        self.profile = UserProfile.objects.create(user=self.user, phone='9876543210')
+
+    def test_login_page_has_forgot_password_link(self):
+        res = self.client.get('/authentication/login/')
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, '/authentication/forgot-password/')
+        self.assertContains(res, 'Forgot Password?')
+
+    def test_unknown_phone_shows_error(self):
+        res = self.client.post('/authentication/forgot-password/', {'phone_number': '9999999999'})
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'No active account found with this mobile number.')
+        from .models import PasswordResetOTP
+        self.assertEqual(PasswordResetOTP.objects.count(), 0)
+
+    def test_locked_user_blocked_from_reset(self):
+        self.profile.is_locked = True
+        self.profile.save()
+        res = self.client.post('/authentication/forgot-password/', {'phone_number': '9876543210'})
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'Your account has been locked.')
+        from .models import PasswordResetOTP
+        self.assertEqual(PasswordResetOTP.objects.count(), 0)
+
+    def test_full_mobile_otp_reset_flow(self):
+        from django.test import override_settings
+        from .models import AuditLog, PasswordResetOTP
+
+        with override_settings(DEBUG=True):
+            # Step 1: Request OTP
+            res = self.client.post('/authentication/forgot-password/', {'phone_number': '9876543210'})
+            self.assertRedirects(res, '/authentication/forgot-password/verify-otp/')
+
+            otp_record = PasswordResetOTP.objects.get()
+            self.assertEqual(otp_record.phone_number, '+919876543210')
+            demo_otp = self.client.session.get('pwd_reset_demo_otp')
+            self.assertIsNotNone(demo_otp)
+            self.assertEqual(len(demo_otp), 6)
+
+            # Step 2a: Wrong OTP increments attempts
+            wrong_otp = '000000' if demo_otp != '000000' else '111111'
+            res_wrong = self.client.post('/authentication/forgot-password/verify-otp/', {'otp': wrong_otp})
+            self.assertEqual(res_wrong.status_code, 200)
+            otp_record.refresh_from_db()
+            self.assertEqual(otp_record.attempts, 1)
+            self.assertFalse(otp_record.is_verified)
+
+            # Step 2b: Correct OTP verifies and redirects
+            res_ok = self.client.post('/authentication/forgot-password/verify-otp/', {'otp': demo_otp})
+            self.assertRedirects(res_ok, '/authentication/forgot-password/reset/')
+            otp_record.refresh_from_db()
+            self.assertTrue(otp_record.is_verified)
+
+            # Step 3a: Mismatched passwords rejected
+            res_mismatch = self.client.post('/authentication/forgot-password/reset/', {
+                'new_password': 'NewStrong@Password1',
+                'confirm_password': 'Different@Password2',
+            })
+            self.assertEqual(res_mismatch.status_code, 200)
+            self.assertContains(res_mismatch, 'Passwords do not match.')
+
+            # Step 3b: Valid password resets password and logs audit entry
+            res_reset = self.client.post('/authentication/forgot-password/reset/', {
+                'new_password': 'NewStrong@Password1',
+                'confirm_password': 'NewStrong@Password1',
+            })
+            self.assertRedirects(res_reset, '/authentication/login/')
+
+            self.user.refresh_from_db()
+            self.assertTrue(self.user.check_password('NewStrong@Password1'))
+            otp_record.refresh_from_db()
+            self.assertTrue(otp_record.is_used)
+            self.assertTrue(AuditLog.objects.filter(target_user=self.user, action='password_reset').exists())
+
+    def test_student_phone_lookup_works_without_userprofile_phone(self):
+        from django.test import override_settings
+        from student.models import Student
+
+        stu_user = User.objects.create_user(username='roll2026', password='OldPassword@123')
+        Student.objects.create(
+            user=stu_user,
+            name='Test Student',
+            roll='roll2026',
+            email='roll2026@example.com',
+            phone_number='9123456789',
+            gender='Male',
+        )
+        with override_settings(DEBUG=True):
+            res = self.client.post('/authentication/forgot-password/', {'phone_number': '+919123456789'})
+            self.assertRedirects(res, '/authentication/forgot-password/verify-otp/')
+
+    def test_max_attempts_invalidates_otp(self):
+        from django.test import override_settings
+        from .models import PasswordResetOTP
+
+        with override_settings(DEBUG=True):
+            self.client.post('/authentication/forgot-password/', {'phone_number': '9876543210'})
+            demo_otp = self.client.session.get('pwd_reset_demo_otp')
+            wrong_otp = '000000' if demo_otp != '000000' else '111111'
+
+            for _ in range(PasswordResetOTP.MAX_ATTEMPTS - 1):
+                res = self.client.post('/authentication/forgot-password/verify-otp/', {'otp': wrong_otp})
+                self.assertEqual(res.status_code, 200)
+
+            # Final attempt locks out and redirects back to forgot_password
+            res_final = self.client.post('/authentication/forgot-password/verify-otp/', {'otp': wrong_otp})
+            self.assertRedirects(res_final, '/authentication/forgot-password/')
+            otp_record = PasswordResetOTP.objects.get()
+            self.assertTrue(otp_record.is_used)
+
+    def test_unconfigured_sms_in_production_does_not_leak_otp(self):
+        from django.test import override_settings
+        from .models import PasswordResetOTP
+
+        with override_settings(DEBUG=False):
+            res = self.client.post('/authentication/forgot-password/', {'phone_number': '9876543210'})
+            self.assertEqual(res.status_code, 200)
+            self.assertContains(res, 'SMS service is not configured')
+            self.assertNotIn('pwd_reset_demo_otp', self.client.session)
+            self.assertTrue(PasswordResetOTP.objects.filter(is_used=True).exists())
+
+

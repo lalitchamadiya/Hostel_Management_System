@@ -1124,4 +1124,29 @@ class MobileForgotPasswordTests(TestCase):
             self.assertNotIn('pwd_reset_demo_otp', self.client.session)
             self.assertTrue(PasswordResetOTP.objects.filter(is_used=True).exists())
 
+    def test_twilio_api_key_and_auth_token_dispatch(self):
+        import os
+        from unittest.mock import MagicMock, patch
+        from .sms import send_otp_sms
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 201
+
+        with patch.dict(os.environ, {
+            'TWILIO_ACCOUNT_SID': 'AC123',
+            'TWILIO_API_KEY': 'SK123',
+            'TWILIO_API_SECRET': 'sec123',
+            'TWILIO_FROM_NUMBER': '+15550001111',
+        }, clear=False):
+            with patch('authentication.sms.requests.post', return_value=mock_resp) as mock_post:
+                result = send_otp_sms('+919876543210', '654321', system_name='Noble Hostel')
+                self.assertTrue(result['sent'])
+                self.assertEqual(result['provider'], 'twilio')
+                mock_post.assert_called_once()
+                _, kwargs = mock_post.call_args
+                self.assertEqual(kwargs['auth'], ('SK123', 'sec123'))
+                self.assertEqual(kwargs['data']['From'], '+15550001111')
+                self.assertEqual(kwargs['data']['To'], '+919876543210')
+
+
 

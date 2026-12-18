@@ -85,7 +85,8 @@ def find_users_by_phone(phone_str):
 def send_otp_sms(phone_number, otp, system_name='Hostel Management System'):
     """
     Dispatches a password-reset OTP SMS using configured provider env vars:
-      1. Twilio: TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_FROM_NUMBER
+      1. Twilio: TWILIO_ACCOUNT_SID + (TWILIO_AUTH_TOKEN or TWILIO_API_KEY + TWILIO_API_SECRET)
+         and (TWILIO_FROM_NUMBER or TWILIO_MESSAGING_SERVICE_SID)
       2. Fast2SMS: FAST2SMS_API_KEY
       3. Custom Webhook: SMS_WEBHOOK_URL (optional SMS_WEBHOOK_AUTH_TOKEN)
       4. Dev/Demo fallback when DEBUG=True or OTP_DEMO_MODE=True
@@ -99,15 +100,30 @@ def send_otp_sms(phone_number, otp, system_name='Hostel Management System'):
 
     twilio_sid = os.getenv('TWILIO_ACCOUNT_SID', '').strip()
     twilio_token = os.getenv('TWILIO_AUTH_TOKEN', '').strip()
+    twilio_api_key = (os.getenv('TWILIO_API_KEY', '') or os.getenv('TWILIO_API_KEY_SID', '')).strip()
+    twilio_api_secret = (os.getenv('TWILIO_API_SECRET', '') or os.getenv('TWILIO_API_KEY_SECRET', '')).strip()
     twilio_from = os.getenv('TWILIO_FROM_NUMBER', '').strip()
+    twilio_msid = os.getenv('TWILIO_MESSAGING_SERVICE_SID', '').strip()
 
-    if twilio_sid and twilio_token and twilio_from:
+    twilio_auth = None
+    if twilio_sid and twilio_api_key and twilio_api_secret:
+        twilio_auth = (twilio_api_key, twilio_api_secret)
+    elif twilio_sid and twilio_token:
+        twilio_auth = (twilio_sid, twilio_token)
+
+    if twilio_auth and (twilio_from or twilio_msid):
         try:
             url = f"https://api.twilio.com/2010-04-01/Accounts/{twilio_sid}/Messages.json"
+            payload = {'To': phone_number, 'Body': message_text}
+            if twilio_msid:
+                payload['MessagingServiceSid'] = twilio_msid
+            else:
+                payload['From'] = twilio_from
+
             resp = requests.post(
                 url,
-                data={'To': phone_number, 'From': twilio_from, 'Body': message_text},
-                auth=(twilio_sid, twilio_token),
+                data=payload,
+                auth=twilio_auth,
                 timeout=10,
             )
             if 200 <= resp.status_code < 300:

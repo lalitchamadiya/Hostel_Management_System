@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.db import transaction, models
 from .models import HostelLeave, GatePass, QRPass
+from .pass_status import available_to_student
 from student.models import Student, Attendance
 from authentication.models import Notification, AuditLog
 import uuid
@@ -330,15 +331,22 @@ def download_gate_pass_pdf(request, gp_id):
     if pisa is None:
         return HttpResponse('PDF generation dependency is not installed.', status=500)
 
-    gp = get_object_or_404(GatePass, id=gp_id)
+    gp = get_object_or_404(
+        GatePass.objects.select_related('leave_request__student', 'leave_request__approved_by'), id=gp_id,
+    )
     
     # Security: Students can only download their own
     if hasattr(request.user, 'profile') and request.user.profile.role.name == 'Student':
         if gp.leave_request.student.user != request.user:
             raise PermissionDenied
 
-    html = render_to_string('leave/gate_pass_pdf.html', {'gp': gp, 'student': gp.leave_request.student})
+    student = gp.leave_request.student
+    html = render_to_string('leave/gate_pass_pdf.html', {
+        'gp': gp, 'student': student, 'now': timezone.now(),
+        'bed': student.allocated_beds.select_related('room__building').first(),
+    }, request=request)
     response = HttpResponse(content_type='application/pdf')
+    response['Cache-Control'] = 'private, no-store'
     response['Content-Disposition'] = f'attachment; filename="GatePass_{gp.gate_pass_no}.pdf"'
     
     pisa_status = pisa.CreatePDF(html, dest=response)
@@ -417,12 +425,19 @@ from io import BytesIO
 
 @login_required(login_url='/authentication/login')
 def qr_code_image(request, qr_token):
-    qr_pass = get_object_or_404(QRPass, qr_token=qr_token)
+    passes = QRPass.objects.select_related('leave__gate_pass')
+    role = getattr(getattr(request.user, 'profile', None), 'role', None)
+    is_student = role and role.name == 'Student'
+    if is_student:
+        passes = passes.filter(leave__student__user=request.user)
+    qr_pass = get_object_or_404(passes, qr_token=qr_token)
+    if is_student and (not role.is_active or not available_to_student(qr_pass)):
+        raise PermissionDenied
     
     # JSON payload structure as specified in requirements
     data = {
        "leave_id": qr_pass.leave.id,
-       "student_id": qr_pass.leave.student.student_id,
+       "student_id": qr_pass.leave.student_id,
        "type": qr_pass.pass_type,
        "token": str(qr_pass.qr_token)
     }
@@ -436,7 +451,9 @@ def qr_code_image(request, qr_token):
     
     buffer = BytesIO()
     img.save(buffer, format="PNG")
-    return HttpResponse(buffer.getvalue(), content_type="image/png")
+    response = HttpResponse(buffer.getvalue(), content_type="image/png")
+    response['Cache-Control'] = 'private, no-store'
+    return response
 
 @login_required(login_url='/authentication/login')
 def security_dashboard(request):

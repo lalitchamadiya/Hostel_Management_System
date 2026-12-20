@@ -143,6 +143,7 @@ class StudentForm(forms.ModelForm):
 
 class StudentSelfUpdateForm(StudentForm):
     class Meta(StudentForm.Meta):
+        widgets = {**StudentForm.Meta.widgets, 'photo': forms.FileInput(attrs={'accept': 'image/*'})}
         fields = [
             'photo', 'phone_number', 'blood_group',
             'father_name', 'mother_name', 'guardian_name', 'guardian_phone',

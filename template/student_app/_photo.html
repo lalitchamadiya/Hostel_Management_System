@@ -1,0 +1,3 @@
+{% load static %}
+<img class="sp-photo" src="{{ student.photo_url }}" alt="{{ student.name }}" width="56" height="56"
+     onerror="this.onerror=null; this.src='{% static 'image/User.jpg' %}';">

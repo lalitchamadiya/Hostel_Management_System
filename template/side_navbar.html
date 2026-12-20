@@ -238,127 +238,8 @@
 
 
                 {% if user.profile.role.name == 'Student' %}
-
-                <li class="nav-item">
-
-                    <a class="nav-link {% if page == 'student_dashboard' %}active{% endif %}"
-
-                        href="{% url 'student_app:student_dashboard' %}" title="My Dashboard">
-
-                        <span class="material-symbols-outlined">person_pin</span>
-
-                        <span class="sidebar-label">My Dashboard</span>
-
-                    </a>
-
-                </li>
-
-                <li class="nav-item">
-
-                    <a class="nav-link {% if page == 'student_gate_pass' or page == 'view_active_pass' %}active{% endif %}"
-
-                        href="{% url 'student_app:student_gate_pass' %}" title="Gate Pass">
-
-                        <span class="material-symbols-outlined">qr_code</span>
-
-                        <span class="sidebar-label">Gate Pass</span>
-
-                        <span
-
-                            class="badge rounded-pill bg-primary bg-opacity-20 text-primary ms-auto px-1.5 py-0.5 sidebar-label"
-
-                            style="font-size:0.625rem; border:1px solid rgba(37,99,235,0.2);">Live</span>
-
-                    </a>
-
-                </li>
-
-                {% endif %}
-
-
-
-                {% if user.profile.role.name == 'Student' %}
-
-                <li class="nav-section">
-
-                    <span class="section-title">My Profile</span>
-
-                </li>
-
-                <li class="nav-item">
-
-                    <a class="nav-link {% if page == 'student_profile' %}active{% endif %}" href="{% url 'student_app:student_profile' %}" title="My Profile">
-
-                        <span class="material-symbols-outlined">person</span>
-
-                        <span class="sidebar-label">My Profile</span>
-
-                    </a>
-
-                </li>
-
-                <li class="nav-item">
-
-                    <a class="nav-link {% if page == 'change_password' %}active{% endif %}" href="{% url 'student_app:change_password' %}" title="Change Password">
-
-                        <span class="material-symbols-outlined">lock</span>
-
-                        <span class="sidebar-label">Change Password</span>
-
-                    </a>
-
-                </li>
-
-                <li class="nav-section">
-
-                    <span class="section-title">Logistics</span>
-
-                </li>
-
-                <li class="nav-item">
-
-                    <a class="nav-link" href="#" title="My Room">
-
-                        <span class="material-symbols-outlined">bed</span>
-
-                        <span class="sidebar-label">My Room</span>
-
-                    </a>
-
-                </li>
-
-                <li class="nav-item">
-
-                    <a class="nav-link {% if page == 'student_leave_details' %}active{% endif %}" href="{% url 'student_app:student_leave_details' %}" title="My Leave Requests">
-
-                        <span class="material-symbols-outlined">event_note</span>
-
-                        <span class="sidebar-label">My Leave Requests</span>
-
-                        <span
-
-                            class="badge rounded-pill bg-danger bg-opacity-20 text-danger ms-auto px-1.5 py-0.5 sidebar-label"
-
-                            style="font-size:0.625rem; border:1px solid rgba(220,53,69,0.2);">Alert</span>
-
-                    </a>
-
-                </li>
-
-                <li class="nav-item">
-
-                    <a class="nav-link {% if page == 'food_schedule' %}active{% endif %}" href="{% url 'student_app:food_schedule' %}" title="Food Schedule">
-
-                        <span class="material-symbols-outlined">restaurant</span>
-
-                        <span class="sidebar-label">Food Schedule</span>
-
-                    </a>
-
-                </li>
-
+                    {% include 'student_side_navbar.html' %}
                 {% else %}
-
                 {% with modules=visible_modules|sidebar_modules:is_superadmin %}
                 {% if modules %}
 
@@ -779,7 +660,7 @@
 
             <div class="d-flex flex-column sidebar-label" style="overflow: hidden; min-width: 0; flex: 1 1 0;">
 
-                <span class="user-name-text text-truncate" style="display: block;">{{ request.user.username }}</span>
+                <span class="user-name-text text-truncate" style="display: block;">{% if user.profile.role.name == 'Student' %}{{ user.student.name|default:user.username }}{% else %}{{ user.username }}{% endif %}</span>
 
                 {% if is_superadmin %}
 

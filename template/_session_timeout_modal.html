@@ -47,11 +47,10 @@
 
 <script>
 (function() {
-  // Session Configuration (15 mins = 900s by default)
-  const SESSION_TIMEOUT = parseInt("{{ SESSION_COOKIE_AGE|default:900 }}", 10) || 900;
+  const SESSION_TIMEOUT = Number('{{ system_settings.session_timeout|default:1800 }}') || 1800;
   const WARNING_WINDOW = 30; // Show warning modal 30 seconds before timeout
   const KEEP_ALIVE_URL = "{% url 'keep_alive' %}";
-  const LOGOUT_URL = "{% url 'logout' %}";
+  const logoutForm = document.getElementById('autoLogoutForm');
 
   let lastActivity = Date.now();
   let countdownTimer = null;
@@ -60,18 +59,7 @@
 
   // Helper to get CSRF token
   function getCsrfToken() {
-    let token = null;
-    if (document.cookie && document.cookie !== '') {
-      const cookies = document.cookie.split(';');
-      for (let i = 0; i < cookies.length; i++) {
-        const cookie = cookies[i].trim();
-        if (cookie.substring(0, 10) === 'csrftoken=') {
-          token = decodeURIComponent(cookie.substring(10));
-          break;
-        }
-      }
-    }
-    return token;
+    return logoutForm.elements.csrfmiddlewaretoken.value;
   }
 
   // Update local activity timestamp on mouse/keyboard interaction (debounced)
@@ -118,7 +106,7 @@
       }
     } else if (remainingSeconds <= 0) {
       // Session Expired -> Auto Logout
-      window.location.href = LOGOUT_URL;
+      logoutForm.submit();
     } else if (remainingSeconds > WARNING_WINDOW && isModalOpen) {
       // Activity occurred elsewhere (e.g. another tab extended session)
       hideWarningModal();
@@ -227,7 +215,7 @@
 
     if (btnLogout) {
       btnLogout.addEventListener('click', function() {
-        window.location.href = LOGOUT_URL;
+        logoutForm.submit();
       });
     }
 

@@ -210,7 +210,14 @@
 
     <nav aria-label="breadcrumb" class="d-none d-md-block ms-1 mb-0">
 
+        {% if user.profile.role.name == 'Student' %}
+        <ol class="breadcrumb mb-0 align-items-center small">
+            <li class="breadcrumb-item"><a class="text-muted text-decoration-none" href="{% url 'student_app:student_dashboard' %}"><i class="bi bi-house-door me-1"></i>Home</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ portal_title|default:"Student Portal" }}</li>
+        </ol>
+        {% else %}
         <ol class="breadcrumb mb-0 align-items-center" id="dynamicBreadcrumbSelector" style="font-size: 0.8rem; font-weight: 500;"></ol>
+        {% endif %}
 
     </nav>
 
@@ -252,6 +259,13 @@
 
 
 
+    {% if user.profile.role.name == 'Student' %}
+    <a class="btn btn-nav-action-circle position-relative me-2" href="{% url 'student_app:notifications' %}"
+       title="Notifications" aria-label="Notifications{% if unread_count %}, {{ unread_count }} unread{% endif %}">
+        <i class="bi bi-bell"></i>
+        {% if unread_count %}<span class="position-absolute translate-middle badge rounded-pill bg-danger" style="top: 4px; left: 85%; font-size: .6rem; padding: .2rem .3rem;">{{ unread_count }}</span>{% endif %}
+    </a>
+    {% else %}
     <!-- Messages Dropdown -->
 
     <div class="dropdown me-2">
@@ -400,11 +414,12 @@
 
 
 
+    {% endif %}
     <!-- Active User Profile Dropdown -->
 
     <div class="dropdown">
 
-        <button class="btn profile-trigger" type="button" id="profileDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
+        <button class="btn profile-trigger" type="button" id="profileDropdownBtn" data-bs-toggle="dropdown" aria-label="Account menu" aria-expanded="false">
 
             {% if request.user.student %}
 
@@ -426,7 +441,7 @@
 
             <li class="px-3 py-2 border-bottom" style="border-color: var(--border-light) !important;">
 
-                <span class="fw-bold d-block text-main lh-1 text-truncate">{{ request.user.username }}</span>
+                <span class="fw-bold d-block text-main lh-1 text-truncate">{% if user.profile.role.name == 'Student' %}{{ user.student.name|default:user.username }}{% else %}{{ request.user.username }}{% endif %}</span>
 
                 {% if is_superadmin %}
 
@@ -442,7 +457,7 @@
 
             <li>
 
-                {% if request.user.student %}
+                {% if user.profile.role.name == 'Student' or request.user.student %}
 
                 <a class="dropdown-item py-2" href="{% url 'student_app:student_profile' %}"><i class="bi bi-person me-2"></i>My Profile</a>
 
@@ -454,21 +469,24 @@
 
             </li>
 
+            {% if user.profile.role.name == 'Student' %}
+            <li><a class="dropdown-item py-2" href="{% url 'student_app:change_password' %}"><i class="bi bi-lock me-2"></i>Change Password</a></li>
+            <li><a class="dropdown-item py-2" href="{% url 'student_app:notifications' %}"><i class="bi bi-bell me-2"></i>Notifications</a></li>
+            {% else %}
             <li><a class="dropdown-item py-2" href="{% url 'system_settings_view' %}"><i class="bi bi-gear me-2"></i>Settings</a></li>
 
             <li><a class="dropdown-item py-2" href="#"><i class="bi bi-clock-history me-2"></i>Activity Logs</a></li>
 
             <li><a class="dropdown-item py-2" href="#"><i class="bi bi-question-circle me-2"></i>Help Center</a></li>
 
+            {% endif %}
             <li><hr class="dropdown-divider my-1" style="border-color: var(--border-light) !important;"></li>
 
             <li>
 
-                <a class="dropdown-item py-2 text-danger fw-semibold" href="#" onclick="event.preventDefault(); document.getElementById('autoLogoutForm').submit();">
-
-                    <i class="bi bi-box-arrow-right me-2"></i>Logout
-
-                </a>
+                <button class="dropdown-item py-2 text-danger fw-semibold" type="submit" form="autoLogoutForm">
+                    <i class="bi bi-box-arrow-right me-2"></i>Log out
+                </button>
 
             </li>
 

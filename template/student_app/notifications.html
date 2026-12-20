@@ -1,0 +1,20 @@
+{% extends 'student_base.html' %}
+{% load static %}
+{% block student_content %}
+<section class="sp-card">
+    <header class="sp-heading">
+        <h1>Notifications</h1>
+        {% if unread_count %}
+        <form method="post">{% csrf_token %}<button class="btn sp-secondary">Mark all as read</button></form>
+        {% endif %}
+    </header>
+    {% for notice in notices %}
+    <article class="sp-notice">
+        {% if not notice.is_read %}<span class="sp-status">New</span>{% endif %}
+        <small>{{ notice.created_at|date:"d M Y, h:i A" }}</small>
+        <div>{{ notice.message }}</div>
+    </article>
+    {% empty %}<div class="sp-empty"><i class="bi bi-bell"></i><p>You have no notifications yet.</p></div>{% endfor %}
+    {% include 'student_app/_pages.html' with page=notices %}
+</section>
+{% endblock %}

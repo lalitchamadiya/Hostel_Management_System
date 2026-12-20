@@ -1,69 +1,41 @@
-{% extends "student_base.html" %}
+{% extends 'student_base.html' %}
 {% load static %}
-{% block content %}
-
-<div class="container my-5">
-    <div class="pro-card shadow-sm">
-        <div class="card-header bg-transparent border-bottom px-4 py-3">
-            <h5 class="mb-0 text-primary fw-bold">My Leave Requests</h5>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                {% if leave_requests %}
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light text-secondary">
-                        <tr>
-                            <th scope="col" class="px-4">#</th>
-                            <th scope="col">Reason</th>
-                            <th scope="col">Leave From</th>
-                            <th scope="col">Leave To</th>
-                            <th scope="col">Status</th>
-                            <th scope="col">Submitted On</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for leave in leave_requests %}
-                            <tr>
-                                <td class="px-4 text-muted fw-semibold">{{ forloop.counter }}</td>
-                                <td class="fw-semibold">{{ leave.reason }}</td>
-                                <td><span class="badge bg-light text-dark border">{{ leave.leave_from }}</span></td>
-                                <td><span class="badge bg-light text-dark border">{{ leave.leave_to }}</span></td>
-                                <td>
-                                    {% if leave.status == 'approved' %}
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="badge bg-success rounded-pill px-3">Approved</span>
-                                            <a href="{% url 'student_app:view_active_pass' leave.id %}" class="btn btn-sm btn-primary rounded-pill px-2 fw-semibold text-white shadow-sm" style="font-size: 0.75rem;">
-                                                <i class="bi bi-qr-code-scan me-1"></i> Active Pass
-                                            </a>
-                                            {% if leave.gate_pass %}
-                                            <a href="{% url 'download_gate_pass' leave.gate_pass.id %}" target="_blank" class="btn btn-sm btn-outline-secondary border-0 rounded-circle" title="Download Gate Pass">
-                                                <i class="bi bi-download"></i>
-                                            </a>
-                                            {% endif %}
-                                        </div>
-                                    {% elif leave.status == 'entered' or leave.status == 'completed' %}
-                                        <span class="badge bg-secondary rounded-pill px-3">Completed</span>
-                                    {% elif leave.status == 'rejected' %}
-                                        <span class="badge bg-danger rounded-pill px-3">Rejected</span>
-                                    {% else %}
-                                        <span class="badge bg-warning text-dark rounded-pill px-3">Pending</span>
-                                    {% endif %}
-                                </td>
-                                <td class="text-muted small">{{ leave.created_at|date:"d M Y, h:i A" }}</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-                {% else %}
-                <div class="p-5 text-center text-muted">
-                    <span class="material-symbols-outlined mb-3" style="font-size: 48px; opacity: 0.2">calendar_today</span>
-                    <h6>No leave requests pending.</h6>
-                    <p class="small text-muted mb-0">You can submit a new leave request from the Leave Request portal.</p>
-                </div>
-                {% endif %}
-            </div>
-        </div>
+{% block student_content %}
+<section class="sp-card">
+    <div class="sp-heading">
+        <h1>Leave History</h1>
+        <a class="btn btn-primary" href="{% url 'student_app:student_leave_request' %}"><i class="bi bi-plus-lg"></i>Request Leave</a>
     </div>
-</div>
-
+    {% for leave in leave_requests %}
+    <details class="sp-history" id="leave-{{ leave.pk }}" {% if selected == leave.pk|stringformat:"s" %}open{% endif %}>
+        <summary>
+            <div>
+                <strong>{{ leave.leave_from|date:"d M Y" }}{% if leave.leave_to %} – {{ leave.leave_to|date:"d M Y" }}{% endif %}</strong>
+                <p>{{ leave.reason|truncatechars:70 }}</p>
+            </div>
+            {% include 'student_app/_leave_status.html' %}
+            <i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </summary>
+        <dl class="sp-info">
+            <div><dt>Departure</dt><dd>{{ leave.leave_from|date:"d M Y" }} {{ leave.start_time|time:"h:i A" }}</dd></div>
+            <div><dt>Return</dt><dd>{{ leave.leave_to|date:"d M Y"|default:"—" }} {{ leave.end_time|time:"h:i A" }}</dd></div>
+            <div><dt>Destination</dt><dd>{{ leave.destination|default:"—" }}</dd></div>
+            <div><dt>Transport</dt><dd>{{ leave.transport_mode|default:"—" }}</dd></div>
+            <div><dt>Reason</dt><dd>{{ leave.reason }}</dd></div>
+            {% if leave.remarks %}<div><dt>Remarks</dt><dd>{{ leave.remarks }}</dd></div>{% endif %}
+            {% if leave.exit_time %}<div><dt>Exit verified</dt><dd>{{ leave.exit_time|date:"d M Y, h:i A" }}</dd></div>{% endif %}
+            {% if leave.entry_time %}<div><dt>Entry verified</dt><dd>{{ leave.entry_time|date:"d M Y, h:i A" }}</dd></div>{% endif %}
+        </dl>
+        {% if leave.status == 'approved' %}
+        <div class="sp-actions">
+            {% if leave.gate_pass.status == 'Active' %}<a class="btn sp-secondary" href="{% url 'download_gate_pass' leave.gate_pass.pk %}"><i class="bi bi-download"></i>Download PDF</a>{% endif %}
+            <a class="btn btn-primary" href="{% url 'student_app:view_active_pass' leave.pk %}">View gate pass</a>
+        </div>
+        {% endif %}
+    </details>
+    {% empty %}
+    <div class="sp-empty"><i class="bi bi-calendar2"></i><p>You haven’t requested leave yet.</p></div>
+    {% endfor %}
+    {% include 'student_app/_pages.html' with page=leave_requests %}
+</section>
 {% endblock %}

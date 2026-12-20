@@ -323,7 +323,7 @@ class NoRoleAndAutoStudentRoleTests(TestCase):
 
             'email': 'newstudentreg@example.com',
 
-            'password': 'password123',
+            'password': 'Maple-Desk!78-Willow',
 
             'role': ''
 
@@ -793,7 +793,12 @@ from authentication.models import AuditLog
 
 class MaintenanceModeComprehensiveTests(TestCase):
     def setUp(self):
+        from django.core.cache import cache
         from student.models import Student
+
+        # Database rollback does not reset the cached maintenance flag.
+        cache.delete('global_system_settings_cache')
+        self.addCleanup(cache.delete, 'global_system_settings_cache')
         self.superadmin_role = Role.objects.create(name='Super Admin', description='Super Admin Role')
         self.superadmin = User.objects.create_superuser('maintsuper', 'maintsuper@test.com', 'SuperPass123!')
         UserProfile.objects.create(user=self.superadmin, role=self.superadmin_role)
@@ -1034,8 +1039,8 @@ class MaintenanceModeComprehensiveTests(TestCase):
         self.assertEqual(res_restored.url, '/student_app/dashboard/')
     def test_12_logout_via_get_request(self):
         """LogoutView accepts GET requests and logs the user out."""
-        self.client.force_login(self.super_user)
-        res = self.client.get('/logout/')
+        self.client.force_login(self.superadmin)
+        res = self.client.get(reverse('logout'))
         self.assertEqual(res.status_code, 302)
         self.assertNotIn('_auth_user_id', self.client.session)
 

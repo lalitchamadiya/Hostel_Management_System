@@ -618,7 +618,9 @@ def create_student_user_account(sender, instance, created, **kwargs):
                 user = User.objects.create_user(
                     username=username,
                     email=email,
-                    password='User1234'
+                    # Accounts created outside the admin form need a password reset
+                    # before first sign-in. Never give them a shared password.
+                    password=None,
                 )
                 # Add to Students group
                 group, _ = Group.objects.get_or_create(name='Students')

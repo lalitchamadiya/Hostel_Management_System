@@ -1,0 +1,10 @@
+{% extends 'student_base.html' %}
+{% load static %}
+{% block student_content %}
+<div class="sp-card sp-empty">
+    <h1>Student record needed</h1>
+    <p>Your sign-in is active. Ask the hostel office to link your student record to {{ user.username }}.</p>
+    {% if system_settings.support_email %}<a href="mailto:{{ system_settings.support_email }}">Contact support</a>{% endif %}
+    <button class="btn sp-secondary" type="submit" form="autoLogoutForm">Log out</button>
+</div>
+{% endblock %}

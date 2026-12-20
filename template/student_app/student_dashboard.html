@@ -1,167 +1,58 @@
-{% extends 'base.html' %}
+{% extends 'student_base.html' %}
 {% load static %}
-
-{% block title %} | Student Dashboard{% endblock %}
-
-{% block content %}
-<div class="container-fluid px-4 py-4">
-    <!-- Welcome Section -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="pro-card p-4 d-flex justify-content-between align-items-center bg-gradient-primary text-white border-0 shadow-sm">
-                <div>
-                    <h2 class="h4 mb-1 fw-bold">Welcome back, {{ student.display_name }}!</h2>
-                    <p class="mb-0 opacity-75">Here's what's happening with your hostel profile today.</p>
-                </div>
-                <div class="d-none d-md-block">
-                    <span class="material-symbols-outlined fs-1 opacity-25">waving_hand</span>
-                </div>
-            </div>
+{% block student_content %}
+<header class="sp-card sp-head sp-welcome">
+    <div class="sp-identity">
+        <a href="{% url 'student_app:student_profile' %}" aria-label="View my profile">{% include 'student_app/_photo.html' %}</a>
+        <div>
+            <h1>Welcome back, {{ student.firstname|default:user.username }}!</h1>
+            <p>{{ student.roll|default:user.username }}{% if student.course %} · {{ student.course }}{% endif %}{% if student.academic_year %} · {{ student.academic_year }}{% endif %}</p>
         </div>
     </div>
+    <a class="btn btn-primary" href="{% url 'student_app:student_leave_request' %}"><i class="bi bi-plus-lg"></i>Request Leave</a>
+</header>
 
-    <!-- Stats Overview -->
-    <div class="row g-4 mb-4">
-        <!-- Room Info -->
-        <div class="col-md-6">
-            <div class="pro-card p-4 h-100 border-0 shadow-sm border-start border-4 border-primary">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted small text-uppercase fw-bold mb-1">My Room</p>
-                        <h3 class="h2 mb-0 fw-bold text-slate-800">
-                            {% if bed %}
-                                {{ bed.room.room_number }}
-                            {% else %}
-                                Not Assigned
-                            {% endif %}
-                        </h3>
-                    </div>
-                    <div class="bg-primary bg-opacity-10 p-2 rounded-2">
-                        <span class="material-symbols-outlined text-primary">bed</span>
-                    </div>
-                </div>
-                {% if bed %}
-                <div class="mt-2">
-                    <span class="badge bg-soft-primary text-primary px-2 py-1">{{ bed.room.get_room_type_display }}</span>
-                    <span class="text-muted small ms-2">Bed No: {{ bed.bed_number }}</span>
-                </div>
-                {% endif %}
-            </div>
+<div class="sp-summary">
+    <a class="sp-card sp-stat" href="{% url 'student_app:student_room' %}">
+        <span class="sp-icon"><i class="bi bi-door-open"></i></span>
+        <div><span>My room</span>
+            {% if bed %}<strong>Room {{ bed.room.room_number }}</strong><small>{{ bed.room.building.name }} · Bed {{ bed.bed_number }}</small>
+            {% else %}<strong>Unassigned</strong><small>View room details</small>{% endif %}
         </div>
-
-        <!-- Attendance / Leave -->
-        <div class="col-md-6">
-            <div class="pro-card p-4 h-100 border-0 shadow-sm border-start border-4 border-success">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <p class="text-muted small text-uppercase fw-bold mb-1">Status</p>
-                        <h3 class="h2 mb-0 fw-bold text-success">{{ student.status }}</h3>
-                    </div>
-                    <div class="bg-success bg-opacity-10 p-2 rounded-2">
-                        <span class="material-symbols-outlined text-success">verified_user</span>
-                    </div>
-                </div>
-                <p class="text-muted small mb-0">Academic Year: {{ student.academic_year }}</p>
-            </div>
+    </a>
+    <a class="sp-card sp-stat" href="{% url 'student_app:student_profile' %}">
+        <span class="sp-icon sp-mint"><i class="bi bi-person-badge"></i></span>
+        <div><span>Student status</span><strong>{{ student.get_status_display }}</strong><small>View profile <i class="bi bi-arrow-right"></i></small></div>
+    </a>
+    <a class="sp-card sp-stat" href="{% url 'student_app:student_gate_pass' %}">
+        <span class="sp-icon sp-violet"><i class="bi bi-qr-code"></i></span>
+        <div><span>Gate pass</span>
+            <strong>{{ pass_label }}</strong>
+            <small>Check pass <i class="bi bi-arrow-right"></i></small>
         </div>
-    </div>
-
-    <div class="row g-4">
-        <!-- Recent Leave Requests -->
-        <div class="col-lg-8">
-            <div class="pro-card border-0 shadow-sm h-100">
-                <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0 fw-bold">Recent Leave Requests</h5>
-                    <a href="{% url 'student_app:student_leave_details' %}" class="btn btn-sm btn-link text-primary fw-bold text-decoration-none">View All</a>
-                </div>
-                <div class="p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="bg-light">
-                                <tr>
-                                    <th class="px-4 py-3 border-0 small text-uppercase fw-bold text-muted">Date</th>
-                                    <th class="py-3 border-0 small text-uppercase fw-bold text-muted">Reason</th>
-                                    <th class="py-3 border-0 small text-uppercase fw-bold text-muted">Status</th>
-                                    <th class="py-3 border-0 small text-uppercase fw-bold text-muted text-end px-4">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for leave in recent_leaves %}
-                                <tr>
-                                    <td class="px-4 fw-medium">{{ leave.leave_from }}</td>
-                                    <td class="text-truncate" style="max-width: 200px;">{{ leave.reason }}</td>
-                                    <td>
-                                        {% if leave.status == 'approved' %}
-                                            <span class="badge rounded-pill bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3">Approved</span>
-                                        {% elif leave.status == 'pending' %}
-                                            <span class="badge rounded-pill bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 px-3">Pending</span>
-                                        {% else %}
-                                            <span class="badge rounded-pill bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-3">{{ leave.status|title }}</span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="text-end px-4">
-                                        <button class="btn btn-sm btn-light rounded-pill px-3">Details</button>
-                                    </td>
-                                </tr>
-                                {% empty %}
-                                <tr>
-                                    <td colspan="4" class="text-center py-5 text-muted">
-                                        <span class="material-symbols-outlined fs-1 d-block mb-2 opacity-25">event_busy</span>
-                                        No recent leave requests found.
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Quick Links / Profile Info -->
-        <div class="col-lg-4">
-            <div class="row g-4">
-                <div class="col-12">
-                    <div class="pro-card border-0 shadow-sm p-4">
-                        <div class="text-center mb-4">
-                            <div class="position-relative d-inline-block">
-                                <img src="{{ student.photo_url }}" class="rounded-circle shadow-sm border border-3 border-white" style="width: 100px; height: 100px; object-fit: cover;" onerror="this.onerror=null; this.src='{% static 'image/User.jpg' %}';">
-                                <span class="position-absolute bottom-0 end-0 bg-success border border-white border-2 rounded-circle p-2 shadow-sm"></span>
-                            </div>
-                            <h5 class="mt-3 mb-1 fw-bold">{{ student.name }}</h5>
-                            <p class="text-muted small mb-3">{{ student.email }}</p>
-                            <a href="{% url 'student_app:student_profile' %}" class="btn btn-outline-primary btn-sm rounded-pill px-4">View Profile</a>
-                        </div>
-                        <div class="border-top pt-3">
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted small">ID Number</span>
-                                <span class="small fw-bold">{{ student.roll }}</span>
-                            </div>
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted small">Course</span>
-                                <span class="small fw-bold">{{ student.get_course_display }}</span>
-                            </div>
-                            <div class="d-flex justify-content-between">
-                                <span class="text-muted small">Phone</span>
-                                <span class="small fw-bold">{{ student.phone_number }}</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    </a>
 </div>
 
-<style>
-    .bg-gradient-primary {
-        background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
-    }
-    .bg-soft-primary {
-        background-color: #e0e7ff;
-    }
-    .text-slate-800 {
-        color: #1e293b;
-    }
-</style>
+<div class="sp-columns">
+    <section class="sp-card">
+        <div class="sp-heading"><h2>Recent leave requests</h2><a href="{% url 'student_app:student_leave_details' %}">View all</a></div>
+        {% for leave in recent_leaves %}
+        <div class="sp-leave-row">
+            <div><strong>{{ leave.leave_from|date:"d M Y" }}</strong><p>{{ leave.reason|truncatechars:50 }}</p></div>
+            {% include 'student_app/_leave_status.html' %}
+            <a href="{% url 'student_app:student_leave_details' %}?leave={{ leave.pk }}#leave-{{ leave.pk }}" aria-label="Details for {{ leave.leave_from|date:'d M Y' }}">Details <i class="bi bi-chevron-right"></i></a>
+        </div>
+        {% empty %}
+        <div class="sp-empty"><i class="bi bi-calendar2"></i><p>You haven’t requested leave yet.</p><a href="{% url 'student_app:student_leave_request' %}">Request leave</a></div>
+        {% endfor %}
+    </section>
+    <section class="sp-card">
+        <div class="sp-heading"><h2>Today’s menu</h2><a href="{% url 'student_app:food_schedule' %}">Full week</a></div>
+        <dl class="sp-meals">
+            <div><dt><i class="bi bi-sunrise"></i>Breakfast</dt><dd>{{ meals.1 }}</dd></div>
+            <div><dt><i class="bi bi-sun"></i>Lunch</dt><dd>{{ meals.2 }}</dd></div>
+            <div><dt><i class="bi bi-moon-stars"></i>Dinner</dt><dd>{{ meals.3 }}</dd></div>
+        </dl>
+    </section>
+</div>
 {% endblock %}

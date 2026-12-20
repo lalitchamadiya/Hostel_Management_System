@@ -1,0 +1,21 @@
+{% extends 'student_base.html' %}
+{% load static %}
+{% block student_content %}
+<section class="sp-card">
+    <div class="sp-heading"><h1>My Room</h1><i class="bi bi-door-open sp-icon"></i></div>
+    {% if bed %}
+    <dl class="sp-info">
+        <div><dt>Building</dt><dd>{{ bed.room.building.name }}</dd></div>
+        <div><dt>Block</dt><dd>{{ bed.room.block|default:"—" }}</dd></div>
+        <div><dt>Floor</dt><dd>{{ bed.room.floor }}</dd></div>
+        <div><dt>Room</dt><dd>{{ bed.room.room_number }}{% if bed.room.room_name %} · {{ bed.room.room_name }}{% endif %}</dd></div>
+        <div><dt>Bed</dt><dd>{{ bed.bed_number }}</dd></div>
+        <div><dt>Room type</dt><dd>{{ bed.room.get_room_type_display }}</dd></div>
+        <div><dt>Capacity</dt><dd>{{ bed.room.capacity }} bed{{ bed.room.capacity|pluralize }}</dd></div>
+        <div><dt>Air conditioning</dt><dd>{{ bed.room.is_ac|yesno:"Yes,No" }}</dd></div>
+    </dl>
+    {% else %}
+    <div class="sp-empty"><h2>No room assigned yet</h2><p>Your room and bed details will appear here once the hostel office assigns them.</p></div>
+    {% endif %}
+</section>
+{% endblock %}

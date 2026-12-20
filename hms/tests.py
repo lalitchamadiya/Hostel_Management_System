@@ -1,3 +1,6 @@
+from datetime import date
+from unittest.mock import patch
+
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.contrib.auth.models import User
@@ -159,6 +162,72 @@ class SuperAdminDashboardAuditLogTests(TestCase):
         self.assertIn('monthly_revenue', data)
         self.assertIn('open_complaints', data)
         self.assertIn('disk_pct', data)
+
+    def test_revenue_matches_live_stats_across_calendar_months(self):
+        from student.models import Student, StudentFeePayment
+
+        student = Student.objects.create(name='Rani', email='rani@example.com', gender='Other')
+        for day, amount in [
+            ('2025-09-30', '50.00'),   # Before the six-month window
+            ('2025-10-01', '100.00'),
+            ('2025-12-31', '250.00'),
+            ('2026-02-28', '200.00'),
+            ('2026-03-01', '20.50'),
+            ('2026-03-02', '10.25'),
+            ('2026-03-03', '99.00'),   # Future payment
+        ]:
+            StudentFeePayment.objects.create(student=student, payment_date=day, amount_paid=amount)
+
+        with patch('hms.views.timezone.localdate', return_value=date(2026, 3, 2)):
+            page = self.client.get(reverse('superadmin_dashboard'))
+            data = self.client.get(reverse('live_dashboard_stats')).json()
+
+        self.assertEqual(data['monthly_labels'], [
+            'Oct 2025', 'Nov 2025', 'Dec 2025', 'Jan 2026', 'Feb 2026', 'Mar 2026',
+        ])
+        self.assertEqual(data['monthly_data'], [100, 0, 250, 0, 200, 30.75])
+        self.assertEqual(data['trend_total'], 580.75)
+        self.assertEqual(data['total_revenue'], 630.75)
+        self.assertEqual(data['monthly_revenue'], 30.75)
+        self.assertEqual(data['today_revenue'], 10.25)
+        self.assertEqual(data['gender_other'], 1)
+        for key in ('monthly_labels', 'monthly_data', 'trend_total', 'total_revenue',
+                    'monthly_revenue', 'today_revenue'):
+            self.assertEqual(page.context[key], data[key])
+        self.assertContains(page, '₹30.75')
+
+    def test_financial_data_requires_fee_manager_permission(self):
+        self.user.is_superuser = False
+        self.user.save(update_fields=['is_superuser'])
+        self.role.name = 'Staff'
+        self.role.is_superadmin = False
+        self.role.save(update_fields=['name', 'is_superadmin'])
+
+        page = self.client.get(reverse('superadmin_dashboard'))
+        self.assertNotContains(page, 'id="revenueChart"')
+        self.assertNotContains(page, 'monthly_revenue')
+        data = self.client.get(reverse('live_dashboard_stats')).json()
+        self.assertFalse(data['can_view_fees'])
+        self.assertNotIn('total_revenue', data)
+        self.assertNotIn('monthly_data', data)
+
+    def test_empty_revenue_and_serverless_storage(self):
+        with patch.dict('os.environ', {'VERCEL': '1'}):
+            page = self.client.get(reverse('superadmin_dashboard'))
+            data = self.client.get(reverse('live_dashboard_stats')).json()
+
+        self.assertContains(page, 'No fee payments in the last 6 months')
+        self.assertContains(page, 'Unavailable')
+        self.assertEqual(data['monthly_data'], [0] * 6)
+        self.assertIsNone(data['disk_pct'])
+        self.assertIsNone(data['disk_used_gb'])
+        self.assertIsNone(data['disk_total_gb'])
+
+    def test_disk_read_failure_has_no_fabricated_capacity(self):
+        with patch('hms.views.shutil.disk_usage', side_effect=OSError):
+            data = self.client.get(reverse('live_dashboard_stats')).json()
+        self.assertIsNone(data['disk_pct'])
+        self.assertIsNone(data['disk_total_gb'])
 
 
 class DutyAssignmentDashboardTests(TestCase):

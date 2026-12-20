@@ -170,13 +170,13 @@
 
   <!-- Left Side: Toggle Button + Breadcrumbs / Brand -->
 
-  <div class="d-flex align-items-center">
+  <div class="d-flex align-items-center" style="min-width: 0;">
 
     {% if not no_sidebar %}
 
     <!-- Sidebar Toggle Button -->
 
-    <button id="sidebarToggleBtn" class="btn btn-sm btn-nav-action-circle me-3" type="button" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+    <button id="sidebarToggleBtn" class="btn btn-sm btn-nav-action-circle flex-shrink-0 me-2 me-md-3" type="button" title="Toggle Sidebar" aria-label="Toggle Sidebar">
 
       <i class="bi bi-layout-sidebar fs-6"></i>
 
@@ -218,7 +218,7 @@
 
     <!-- Mobile Brand Display (Shown on small screens where breadcrumbs are hidden) -->
 
-    <div class="d-flex align-items-center d-md-none ms-1">
+    <div class="d-flex align-items-center d-md-none overflow-hidden mx-1">
 
         {% if system_settings.logo_url %}
 
@@ -236,7 +236,7 @@
 
   <!-- Right Side: Action Icons + User Avatar -->
 
-  <div class="d-flex align-items-center">
+  <div class="d-flex align-items-center flex-shrink-0">
 
     
 

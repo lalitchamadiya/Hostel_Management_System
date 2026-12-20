@@ -12,6 +12,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.template.loader import render_to_string
 from django.db.models import Sum, Count, Q
+from django.db.models.functions import TruncMonth
 from django.utils import timezone
 from django.http import HttpResponse, JsonResponse
 from django.contrib import messages
@@ -49,15 +50,21 @@ def _safe_time(val, default=None):
         return default
 
 def _get_safe_disk_usage():
+    # A serverless deployment's read-only code volume isn't application storage.
+    if 'VERCEL' in os.environ or 'AWS_LAMBDA_FUNCTION_NAME' in os.environ:
+        return None, None, None
     try:
-        target_path = os.getcwd()
-        disk = shutil.disk_usage(target_path)
-        total_gb = round(disk.total / (1024 ** 3), 1)
-        used_gb = round(disk.used / (1024 ** 3), 1)
-        pct = round(disk.used / disk.total * 100, 1) if disk.total > 0 else 0.0
-        return total_gb, used_gb, pct
-    except Exception:
-        return 100.0, 10.0, 10.0
+        disk = shutil.disk_usage(os.getcwd())
+    except OSError:
+        return None, None, None
+    if disk.total <= 0:
+        return None, None, None
+    return (
+        round(disk.total / (1024 ** 3), 1),
+        round(disk.used / (1024 ** 3), 1),
+        round(disk.used / disk.total * 100, 1),
+    )
+
 
 from .models import (
     StaffProfile, ComplaintTicket,
@@ -65,7 +72,8 @@ from .models import (
     UserDashboardPreference, RoleDashboardConfig
 )
 from .dashboard_services import DynamicDashboardService, UserDashboardContext
-from student.models import Student
+from authentication.decorators import check_perm
+from student.models import Student, StudentFeePayment
 from room.models import HostelBuilding, Room, Bed
 from leave.models import HostelLeave
 from django.contrib.auth.models import Group
@@ -108,8 +116,70 @@ def dashboard(request):
 
 
 # ──────────────────────────────────────────────────────
-# SUPER ADMIN DASHBOARD (PRESERVED WITHOUT MODIFICATION)
-# ──────────────────────────────────────────────────────
+def _fee_stats(today):
+    # Step through calendar boundaries, including February and the new year.
+    months = [today.replace(day=1)]
+    for _ in range(5):
+        months.insert(0, (months[0] - datetime.timedelta(days=1)).replace(day=1))
+
+    payments = StudentFeePayment.objects.filter(payment_date__lte=today)
+    totals = payments.aggregate(
+        all_time=Sum('amount_paid'),
+        today=Sum('amount_paid', filter=Q(payment_date=today)),
+        transactions=Count('pk'),
+    )
+    monthly = dict(
+        payments.filter(payment_date__gte=months[0]).order_by()
+        .values_list(TruncMonth('payment_date')).annotate(total=Sum('amount_paid'))
+    )
+    amounts = [monthly.get(month, 0) for month in months]
+    return {
+        'total_revenue': float(totals['all_time'] or 0),
+        'today_revenue': float(totals['today'] or 0),
+        'monthly_revenue': float(amounts[-1]),
+        'transaction_count': totals['transactions'],
+        'trend_total': float(sum(amounts)),
+        'monthly_labels': [month.strftime('%b %Y') for month in months],
+        'monthly_data': [float(amount) for amount in amounts],
+    }
+
+
+def _superadmin_stats(user):
+    """Use the same figures for the initial page and each live refresh."""
+    stats = Student.objects.aggregate(
+        total_students=Count('pk'),
+        active_students=Count('pk', filter=Q(status='Active')),
+        inactive_students=Count('pk', filter=Q(status='Inactive')),
+        gender_male=Count('pk', filter=Q(gender='Male')),
+        gender_female=Count('pk', filter=Q(gender='Female')),
+        gender_other=Count('pk', filter=Q(gender='Other')),
+    )
+    stats.update(HostelBuilding.objects.filter(is_archived=False).aggregate(
+        total_blocks=Count('pk'), total_floors=Sum('total_floors', default=0),
+    ))
+    stats['total_rooms'] = Room.objects.count()
+    stats.update(Bed.objects.aggregate(total_beds=Count('pk'), occupied_beds=Count('student')))
+    beds, occupied = stats['total_beds'], stats['occupied_beds']
+    stats['vacant_beds'] = beds - occupied
+    stats['occupancy_pct'] = round(100 * occupied / beds, 1) if beds else 0
+    stats.update(ComplaintTicket.objects.aggregate(
+        open_complaints=Count('pk', filter=Q(status__in=['pending', 'assigned', 'in_progress'])),
+        resolved_complaints=Count('pk', filter=Q(status='resolved')),
+    ))
+    stats.update(StaffProfile.objects.aggregate(
+        total_staff=Count('pk'), active_staff=Count('pk', filter=Q(status='active')),
+    ))
+    stats.update(User.objects.aggregate(
+        total_users=Count('pk'), active_users=Count('pk', filter=Q(is_active=True)),
+    ))
+    stats['pending_leaves'] = HostelLeave.objects.filter(status='pending').count()
+    stats['disk_total_gb'], stats['disk_used_gb'], stats['disk_pct'] = _get_safe_disk_usage()
+    stats['can_view_fees'] = check_perm(user, 'fee_manager', 'view')
+    if stats['can_view_fees']:
+        stats.update(_fee_stats(timezone.localdate()))
+    return stats
+
+
 @login_required(login_url='/authentication/login')
 def superadmin_dashboard(request):
     if not _is_admin(request.user):
@@ -121,75 +191,8 @@ def superadmin_dashboard(request):
             return redirect('student_app:student_dashboard')
         return redirect('dynamic_dashboard')
 
-    today = timezone.now().date()
-    now = timezone.now()
-
-    # ── Students ──
-    total_students = Student.objects.count()
-    active_students = Student.objects.filter(status='Active').count()
-    inactive_students = total_students - active_students
-    gender_male = Student.objects.filter(gender='Male').count()
-    gender_female = Student.objects.filter(gender='Female').count()
-
-    # ── Rooms & Beds ──
-    total_blocks = HostelBuilding.objects.filter(is_archived=False).count()
-    total_floors = HostelBuilding.objects.filter(is_archived=False).aggregate(s=Sum('total_floors'))['s'] or 0
-    total_rooms = Room.objects.count()
-    total_beds = Bed.objects.count()
-    occupied_beds = Bed.objects.filter(student__isnull=False).count()
-    vacant_beds = Bed.objects.filter(student__isnull=True).count()
-    occupancy_pct = round((occupied_beds / total_beds * 100), 1) if total_beds > 0 else 0
-
-    # ── Financials ──
-    today_revenue = 0
-    monthly_revenue = 0
-    total_revenue = 0
-    pending_payments = 0
-    total_expected = 0
-    total_paid = 0
-    total_outstanding = 0
-
-    # ── Leaves ──
-    pending_leaves = HostelLeave.objects.filter(status='pending').count()
-    approved_leaves_today = HostelLeave.objects.filter(status='approved', leave_from=today).count()
-
-    # ── HMS Models ──
-    total_staff = StaffProfile.objects.count()
-    active_staff = StaffProfile.objects.filter(status='active').count()
-    open_complaints = ComplaintTicket.objects.filter(status__in=['pending', 'assigned', 'in_progress']).count()
-    resolved_complaints = ComplaintTicket.objects.filter(status='resolved').count()
-
-    # ── Users & Roles ──
-    total_users = User.objects.count()
-    active_users = User.objects.filter(is_active=True).count()
-
-    # ── System Health ──
-    disk_total_gb, disk_used_gb, disk_pct = _get_safe_disk_usage()
-
-    # ── Chart Data ──
-    # Monthly revenue last 6 months
-    from datetime import timedelta
-    import json
-    monthly_labels = []
-    monthly_data = []
-    for i in range(5, -1, -1):
-        d = (today.replace(day=1) - timedelta(days=1) * (i * 30)).replace(day=1)
-        label = d.strftime('%b %Y')
-        monthly_labels.append(label)
-        monthly_data.append(0.0)
-
-    monthly_labels_json = json.dumps(monthly_labels)
-    monthly_data_json = json.dumps(monthly_data)
-
-    # Recent payments
-    recent_payments = []
-
-    # Recent complaints
-    recent_complaints = ComplaintTicket.objects.order_by('-created_at')[:6]
-
     # ── Audit Logs ──
-    from django.core.paginator import Paginator
-    log_qs = AuditLog.objects.select_related('actor', 'target_user', 'hostel').order_by('-timestamp')
+    log_qs = AuditLog.objects.select_related('actor', 'target_user', 'hostel').order_by('-timestamp', '-pk')
     log_action = request.GET.get('log_action', '')
     log_search = request.GET.get('log_q', '').strip()
     log_start_date = request.GET.get('log_start_date', '').strip()
@@ -204,14 +207,12 @@ def superadmin_dashboard(request):
             Q(target_user__username__icontains=log_search) |
             Q(ip_address__icontains=log_search)
         )
-    if log_start_date:
-        log_qs = log_qs.filter(timestamp__date__gte=log_start_date)
-    if log_end_date:
-        log_qs = log_qs.filter(timestamp__date__lte=log_end_date)
+    if start := _safe_date(log_start_date):
+        log_qs = log_qs.filter(timestamp__date__gte=start)
+    if end := _safe_date(log_end_date):
+        log_qs = log_qs.filter(timestamp__date__lte=end)
 
     if request.GET.get('log_export') == 'csv':
-        import csv
-        from django.http import HttpResponse
         response = HttpResponse(content_type='text/csv')
         response['Content-Disposition'] = 'attachment; filename="audit_logs_export.csv"'
         writer = csv.writer(response)
@@ -233,57 +234,18 @@ def superadmin_dashboard(request):
     recent_logs = log_paginator.get_page(log_page)
 
     if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.GET.get('ajax') == '1':
-        from django.template.loader import render_to_string
-        from django.http import JsonResponse
         html = render_to_string('hms/audit_logs_rows.html', {'recent_logs': recent_logs}, request=request)
         return JsonResponse({
             'html': html,
             'has_next': recent_logs.has_next(),
         })
 
+    stats = _superadmin_stats(request.user)
     context = {
         'page_title': 'Super Admin Dashboard',
-        # Students
-        'total_students': total_students,
-        'active_students': active_students,
-        'inactive_students': inactive_students,
-        'gender_male': gender_male,
-        'gender_female': gender_female,
-        # Rooms
-        'total_blocks': total_blocks,
-        'total_floors': total_floors,
-        'total_rooms': total_rooms,
-        'total_beds': total_beds,
-        'occupied_beds': occupied_beds,
-        'vacant_beds': vacant_beds,
-        'occupancy_pct': occupancy_pct,
-        # Financials
-        'today_revenue': today_revenue,
-        'monthly_revenue': monthly_revenue,
-        'total_revenue': total_revenue,
-        'pending_payments': pending_payments,
-        'total_outstanding': total_outstanding,
-        # Leaves
-        'pending_leaves': pending_leaves,
-        'approved_leaves_today': approved_leaves_today,
-        # HMS
-        'total_staff': total_staff,
-        'active_staff': active_staff,
-        'open_complaints': open_complaints,
-        'resolved_complaints': resolved_complaints,
-        # Users
-        'total_users': total_users,
-        'active_users': active_users,
-        # System
-        'disk_total_gb': disk_total_gb,
-        'disk_used_gb': disk_used_gb,
-        'disk_pct': disk_pct,
-        # Charts
-        'monthly_labels': monthly_labels_json,
-        'monthly_data': monthly_data_json,
-        # Recent data
-        'recent_payments': recent_payments,
-        'recent_complaints': recent_complaints,
+        **stats,
+        'stats': stats,
+        'recent_complaints': ComplaintTicket.objects.order_by('-created_at')[:6],
         # Audit Logs
         'recent_logs': recent_logs,
         'log_actions': AuditLog.ACTION_CHOICES,
@@ -300,62 +262,7 @@ def live_dashboard_stats(request):
     if not _is_admin(request.user):
         return JsonResponse({'error': 'Unauthorized'}, status=403)
 
-    today = timezone.now().date()
-    
-    # Students
-    total_students = Student.objects.count()
-    active_students = Student.objects.filter(status='Active').count()
-    inactive_students = total_students - active_students
-    
-    # Rooms & Beds
-    total_beds = Bed.objects.count()
-    occupied_beds = Bed.objects.filter(student__isnull=False).count()
-    vacant_beds = Bed.objects.filter(student__isnull=True).count()
-    occupancy_pct = round((occupied_beds / total_beds * 100), 1) if total_beds > 0 else 0
-
-    # Financials
-    monthly_revenue = 0
-    today_revenue = 0
-
-    # Complaints
-    open_complaints = ComplaintTicket.objects.filter(status__in=['pending', 'assigned', 'in_progress']).count()
-    resolved_complaints = ComplaintTicket.objects.filter(status='resolved').count()
-
-    # HMS Staff
-    total_staff = StaffProfile.objects.count()
-    active_staff = StaffProfile.objects.filter(status='active').count()
-
-    # Users
-    total_users = User.objects.count()
-    active_users = User.objects.filter(is_active=True).count()
-
-    # Leaves
-    pending_leaves = HostelLeave.objects.filter(status='pending').count()
-
-    # System Health
-    disk_total_gb, disk_used_gb, disk_pct = _get_safe_disk_usage()
-
-    return JsonResponse({
-        'total_students': total_students,
-        'active_students': active_students,
-        'inactive_students': inactive_students,
-        'total_beds': total_beds,
-        'occupied_beds': occupied_beds,
-        'vacant_beds': vacant_beds,
-        'occupancy_pct': occupancy_pct,
-        'monthly_revenue': float(monthly_revenue),
-        'today_revenue': float(today_revenue),
-        'open_complaints': open_complaints,
-        'resolved_complaints': resolved_complaints,
-        'total_staff': total_staff,
-        'active_staff': active_staff,
-        'total_users': total_users,
-        'active_users': active_users,
-        'pending_leaves': pending_leaves,
-        'disk_pct': disk_pct,
-        'disk_used_gb': disk_used_gb,
-        'disk_total_gb': disk_total_gb,
-    })
+    return JsonResponse(_superadmin_stats(request.user))
 
 
 # ──────────────────────────────────────────────────────

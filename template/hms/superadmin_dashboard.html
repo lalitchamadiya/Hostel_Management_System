@@ -4,552 +4,183 @@
 {% block title %}| Super Admin Dashboard{% endblock %}
 
 {% block content %}
-<style>
-:root {
-  --glass-bg: rgba(255,255,255,0.06);
-  --glass-border: rgba(255,255,255,0.12);
-  --accent-blue: #4f9cf9;
-  --accent-green: #22c55e;
-  --accent-purple: #a855f7;
-  --accent-orange: #f97316;
-  --accent-red: #ef4444;
-  --accent-cyan: #06b6d4;
-  --accent-yellow: #eab308;
-  --card-bg: #161b22;
-  
-  --sa-header-bg: linear-gradient(135deg, #1a1f35 0%, #131825 50%, #0f1420 100%);
-  --sa-title-color: #f0f6ff;
-  --sa-sub-color: rgba(255,255,255,0.5);
-  --sa-muted-color: rgba(255,255,255,0.3);
-  --sa-border: rgba(255,255,255,0.04);
-}
-
-html[data-theme="light"] {
-  --glass-bg: rgba(0, 0, 0, 0.03);
-  --glass-border: rgba(0, 0, 0, 0.08);
-  --sa-header-bg: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
-  --sa-title-color: #0f172a;
-  --sa-sub-color: #475569;
-  --sa-muted-color: #64748b;
-  --sa-border: rgba(0, 0, 0, 0.05);
-}
-
-.sa-page { padding: 1.5rem 0; }
-
-/* ── Hero Header ── */
-.sa-header {
-  background: var(--sa-header-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: 16px;
-  padding: 2rem 2.5rem;
-  margin-bottom: 2rem;
-  position: relative;
-  overflow: hidden;
-  transition: all 0.3s ease;
-}
-.sa-header .text-white {
-  color: var(--sa-title-color) !important;
-  transition: color 0.3s ease;
-}
-.sa-header .btn-outline-light {
-  border-color: var(--sa-title-color) !important;
-  color: var(--sa-title-color) !important;
-  transition: all 0.3s ease;
-}
-.sa-header .btn-outline-light:hover {
-  background-color: var(--sa-title-color) !important;
-  color: var(--card-bg) !important;
-}
-.sa-header::before {
-  content: '';
-  position: absolute;
-  top: -60px; right: -60px;
-  width: 220px; height: 220px;
-  background: radial-gradient(circle, rgba(79,156,249,0.15) 0%, transparent 70%);
-  border-radius: 50%;
-}
-.sa-header .badge-live {
-  background: rgba(34,197,94,0.2);
-  color: var(--accent-green);
-  border: 1px solid rgba(34,197,94,0.4);
-  font-size: 0.7rem;
-  padding: 3px 10px;
-  border-radius: 20px;
-  animation: pulse-dot 2s infinite;
-}
-@keyframes pulse-dot {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
-}
-
-/* ── Section Label ── */
-.sa-section-label {
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--sa-sub-color);
-  margin-bottom: 0.75rem;
-  padding-left: 4px;
-}
-
-/* ── KPI Card ── */
-.kpi-card {
-  background: var(--card-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: 14px;
-  padding: 1.25rem 1.5rem;
-  transition: transform 0.2s, border-color 0.2s, background-color 0.3s ease;
-  position: relative;
-  overflow: hidden;
-}
-.kpi-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--sa-title-color);
-}
-.kpi-card::after {
-  content: '';
-  position: absolute;
-  bottom: 0; left: 0; right: 0;
-  height: 3px;
-  border-radius: 0 0 14px 14px;
-}
-.kpi-blue::after  { background: var(--accent-blue); }
-.kpi-green::after { background: var(--accent-green); }
-.kpi-purple::after{ background: var(--accent-purple);}
-.kpi-orange::after{ background: var(--accent-orange);}
-.kpi-red::after   { background: var(--accent-red);  }
-.kpi-cyan::after  { background: var(--accent-cyan);  }
-.kpi-yellow::after{ background: var(--accent-yellow);}
-
-.kpi-icon {
-  width: 44px; height: 44px;
-  border-radius: 12px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 1.3rem;
-  flex-shrink: 0;
-}
-.kpi-icon.blue   { background: rgba(79,156,249,0.15); color: var(--accent-blue); }
-.kpi-icon.green  { background: rgba(34,197,94,0.15);  color: var(--accent-green);}
-.kpi-icon.purple { background: rgba(168,85,247,0.15); color: var(--accent-purple);}
-.kpi-icon.orange { background: rgba(249,115,22,0.15); color: var(--accent-orange);}
-.kpi-icon.red    { background: rgba(239,68,68,0.15);  color: var(--accent-red);  }
-.kpi-icon.cyan   { background: rgba(6,182,212,0.15);  color: var(--accent-cyan); }
-.kpi-icon.yellow { background: rgba(234,179,8,0.15);  color: var(--accent-yellow);}
-
-.kpi-value {
-  font-size: 2rem;
-  font-weight: 700;
-  color: var(--sa-title-color);
-  line-height: 1.1;
-  transition: color 0.3s ease;
-}
-.kpi-label {
-  font-size: 0.78rem;
-  color: var(--sa-sub-color);
-  margin-top: 2px;
-  transition: color 0.3s ease;
-}
-.kpi-sub {
-  font-size: 0.72rem;
-  color: var(--sa-muted-color);
-  transition: color 0.3s ease;
-}
-
-/* ── Progress Bars ── */
-.mini-progress {
-  height: 6px;
-  border-radius: 10px;
-  background: var(--glass-bg);
-}
-.mini-progress-bar {
-  height: 6px;
-  border-radius: 10px;
-  transition: width 0.8s ease;
-}
-
-/* ── Panel Card ── */
-.panel-card {
-  background: var(--card-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: 14px;
-  padding: 1.5rem;
-  transition: all 0.3s ease;
-}
-.panel-card .text-white {
-  color: var(--sa-title-color) !important;
-  transition: color 0.3s ease;
-}
-.panel-title {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--sa-title-color);
-  margin-bottom: 1.25rem;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transition: color 0.3s ease;
-}
-.panel-title i { color: var(--accent-blue); }
-
-/* ── Data Table ── */
-.sa-table { color: var(--sa-title-color); font-size: 0.82rem; transition: color 0.3s ease; }
-.sa-table thead th {
-  color: var(--sa-sub-color);
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  border-bottom: 1px solid var(--glass-border);
-  background: transparent;
-  padding: 0.6rem 0.75rem;
-  transition: color 0.3s ease;
-}
-.sa-table tbody td {
-  border-bottom: 1px solid var(--sa-border);
-  padding: 0.6rem 0.75rem;
-  vertical-align: middle;
-}
-.sa-table tbody tr:hover { background: var(--glass-bg); }
-
-/* ── Status Badges ── */
-.badge-status {
-  font-size: 0.68rem;
-  padding: 3px 9px;
-  border-radius: 20px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-}
-.s-success  { background: rgba(34,197,94,0.15);  color: #22c55e; border: 1px solid rgba(34,197,94,0.3); }
-.s-warning  { background: rgba(234,179,8,0.15);  color: #eab308; border: 1px solid rgba(234,179,8,0.3); }
-.s-danger   { background: rgba(239,68,68,0.15);  color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
-.s-info     { background: rgba(6,182,212,0.15);  color: #06b6d4; border: 1px solid rgba(6,182,212,0.3); }
-.s-purple   { background: rgba(168,85,247,0.15); color: #a855f7; border: 1px solid rgba(168,85,247,0.3); }
-
-/* ── System Health ── */
-.health-row {
-  display: flex; align-items: center;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--sa-border);
-}
-.health-row:last-child { border-bottom: none; }
-.health-dot {
-  width: 8px; height: 8px;
-  border-radius: 50%;
-  margin-right: 0.75rem;
-  flex-shrink: 0;
-}
-.h-ok   { background: var(--accent-green); box-shadow: 0 0 6px rgba(34,197,94,0.5); }
-.h-warn { background: var(--accent-yellow); box-shadow: 0 0 6px rgba(234,179,8,0.5); }
-.h-err  { background: var(--accent-red); box-shadow: 0 0 6px rgba(239,68,68,0.5); }
-
-/* ── Module Shortcut Cards ── */
-.shortcut-card {
-  background: var(--card-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  padding: 1rem 1.25rem;
-  display: flex; align-items: center; gap: 12px;
-  text-decoration: none;
-  transition: all 0.2s;
-  color: var(--sa-sub-color);
-}
-.shortcut-card:hover {
-  border-color: var(--accent-blue);
-  background: rgba(79,156,249,0.06);
-  color: var(--sa-title-color);
-  transform: translateY(-2px);
-}
-.shortcut-icon {
-  width: 38px; height: 38px;
-  border-radius: 10px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 1.1rem;
-  flex-shrink: 0;
-}
-
-/* ── Chart ── */
-.chart-wrap {
-  position: relative;
-  height: 220px;
-}
-</style>
-
-<div class="sa-page">
-
-  <!-- ── Header ── -->
-  <div class="sa-header mb-4">
-    <div class="d-flex align-items-start justify-content-between flex-wrap gap-3">
-      <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-          <span class="badge-live"><i class="bi bi-circle-fill me-1" style="font-size:6px;"></i>LIVE</span>
-          <small class="text-white opacity-40" id="live-refresh-status">Last refreshed on page load</small>
-        </div>
-        <h1 class="text-white fw-bold mb-1" style="font-size:1.75rem;">
-          <i class="bi bi-speedometer2 me-2 text-primary"></i>Super Admin Dashboard
-        </h1>
-        <p class="text-white opacity-50 mb-0" style="font-size:0.9rem;">
-          Central control panel — {{ system_settings.system_name|default:"Hostel Management System" }}
-        </p>
-      </div>
-      <div class="d-flex gap-2 flex-wrap">
-        <a href="{% url 'reports_dashboard' %}" class="btn btn-sm btn-outline-light">
-          <i class="bi bi-bar-chart-line me-1"></i> Reports
-        </a>
-        <a href="{% url 'export_report' 'students' %}" class="btn btn-sm btn-outline-light">
-          <i class="bi bi-download me-1"></i> Export
-        </a>
-        <a href="{% url 'staff_create' %}" class="btn btn-sm btn-primary">
-          <i class="bi bi-plus-circle me-1"></i> Add Staff
-        </a>
+<link rel="stylesheet" href="{% static 'css/superadmin.css' %}">
+<div class="sa-page" data-stats-url="{% url 'live_dashboard_stats' %}">
+  <header class="sa-header">
+    <div>
+      <h1>Super Admin Dashboard</h1>
+      <div class="sa-meta">
+        <span class="badge-live">Live</span>
+        <span id="live-refresh-status">Updated {% now "H:i" %}</span>
+        <span class="sa-hostel">{{ system_settings.system_name|default:"Hostel Management System" }}</span>
       </div>
     </div>
+    <div class="sa-actions">
+      <a href="{% url 'reports_dashboard' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-bar-chart-line"></i> Reports</a>
+      <a href="{% url 'export_report' 'students' %}" class="btn btn-sm btn-outline-secondary" title="Download students as CSV" aria-label="Export students as CSV"><i class="bi bi-download"></i> Export</a>
+      <a href="{% url 'staff_create' %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-circle"></i> Add Staff</a>
+    </div>
+  </header>
+
+  <section aria-label="Key performance indicators" class="sa-metrics">
+    <div class="col-6">
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-label"><span class="kpi-icon"><i class="bi bi-mortarboard-fill"></i></span>Total Students</div>
+        <div class="kpi-value" id="kpi-total-students" data-stat="total_students">{{ total_students }}</div>
+        <div class="kpi-sub"><span data-stat="active_students">{{ active_students }}</span> active · <span data-stat="inactive_students">{{ inactive_students }}</span> inactive</div>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="kpi-card kpi-green">
+        <div class="kpi-label">
+          <span class="kpi-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+              <path d="M3 5v15m18 0v-7a3 3 0 0 0-3-3h-7v6M3 16h18"/><circle cx="7" cy="11" r="2"/>
+            </svg>
+          </span>Beds Occupied
+        </div>
+        <div class="kpi-value" id="kpi-occupied-beds" data-stat="occupied_beds">{{ occupied_beds }}</div>
+        <div class="kpi-sub"><span data-stat="occupancy_pct">{{ occupancy_pct }}</span>% occupied · <span data-stat="vacant_beds">{{ vacant_beds }}</span> vacant</div>
+        <div class="mini-progress" aria-hidden="true"><div id="kpi-occupancy-progress" style="width: {{ occupancy_pct|floatformat:'-1u' }}%"></div></div>
+      </div>
+    </div>
+    {% if can_view_fees %}
+    <div class="col-6">
+      <div class="kpi-card kpi-purple">
+        <div class="kpi-label"><span class="kpi-icon"><i class="bi bi-currency-rupee"></i></span>Monthly Revenue</div>
+        <div class="kpi-value" id="kpi-monthly-revenue" data-money="monthly_revenue">₹{{ monthly_revenue|floatformat:"-2" }}</div>
+        <div class="kpi-sub"><span data-money="today_revenue">₹{{ today_revenue|floatformat:"-2" }}</span> today</div>
+      </div>
+    </div>
+    {% endif %}
+    <div class="col-6">
+      <div class="kpi-card kpi-orange">
+        <div class="kpi-label"><span class="kpi-icon"><i class="bi bi-exclamation-triangle-fill"></i></span>Open Complaints</div>
+        <div class="kpi-value" id="kpi-open-complaints" data-stat="open_complaints">{{ open_complaints }}</div>
+        <div class="kpi-sub"><span data-stat="resolved_complaints">{{ resolved_complaints }}</span> resolved in total</div>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="kpi-card kpi-yellow">
+        <div class="kpi-label"><span class="kpi-icon"><i class="bi bi-people-fill"></i></span>Total Staff</div>
+        <div class="kpi-value" id="kpi-total-staff" data-stat="total_staff">{{ total_staff }}</div>
+        <div class="kpi-sub"><span data-stat="active_staff">{{ active_staff }}</span> active</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sa-panels">
+    {% if can_view_fees %}
+    <section class="panel-card sa-revenue">
+      <div class="panel-title">
+        <i class="bi bi-graph-up-arrow"></i> Monthly Revenue
+        <span class="ms-auto badge s-success" data-money="trend_total">₹{{ trend_total|floatformat:"-2" }}</span>
+      </div>
+      <p class="sa-period">Last 6 months · <span id="revenue-period">{{ monthly_labels.0 }} – {{ monthly_labels.5 }}</span></p>
+      <div class="chart-wrap">
+        <canvas id="revenueChart" role="img" aria-label="Monthly fee collections" {% if not trend_total %}hidden{% endif %}></canvas>
+        <div class="chart-empty" {% if trend_total %}hidden{% endif %}>
+          <i class="bi bi-bar-chart" aria-hidden="true"></i>
+          No fee payments in the last 6 months
+          <a href="{% url 'fee_transactions' %}">View transactions</a>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+    <section class="panel-card sa-health">
+      <div class="panel-title"><i class="bi bi-activity"></i> System Health</div>
+      <div class="health-row">
+        <span>Database</span><span class="badge s-success">Online</span>
+      </div>
+      <div class="health-row">
+        <span>Disk Storage</span>
+        <span id="kpi-disk-pct-text" class="badge {% if disk_pct == None %}s-neutral{% elif disk_pct > 90 %}s-danger{% elif disk_pct > 75 %}s-warning{% else %}s-success{% endif %}">{% if disk_pct == None %}Unavailable{% else %}{{ disk_pct }}%{% endif %}</span>
+      </div>
+      <div id="disk-details" {% if disk_pct == None %}hidden{% endif %}>
+        <div class="kpi-sub" id="kpi-disk-text">{% if disk_pct != None %}{{ disk_used_gb }} GB of {{ disk_total_gb }} GB used{% endif %}</div>
+        <div class="mini-progress" aria-hidden="true"><div id="kpi-disk-progress" style="width: {{ disk_pct|default_if_none:0|floatformat:'-1u' }}%"></div></div>
+      </div>
+      <div class="health-row">
+        <span>Web Server</span><span class="badge s-success">Running</span>
+      </div>
+      <div class="health-row">
+        <span>Session Service</span><span class="badge s-success">Active</span>
+      </div>
+      <div class="sa-users">
+        <div><strong data-stat="total_users">{{ total_users }}</strong>Total Users</div>
+        <div><strong data-stat="active_users">{{ active_users }}</strong>Active Users</div>
+        <div><strong data-stat="pending_leaves">{{ pending_leaves }}</strong>Pending Leaves</div>
+      </div>
+    </section>
   </div>
 
-  <!-- ── Row 1: Top KPI Cards ── -->
-  <p class="sa-section-label">Key Performance Indicators</p>
-  <div class="row g-3 mb-4">
-    <!-- Students -->
-    <div class="col-6 col-md-4 col-xl-2">
-      <div class="kpi-card kpi-blue h-100">
-        <div class="d-flex align-items-center gap-3 mb-2">
-          <div class="kpi-icon blue"><i class="bi bi-mortarboard-fill"></i></div>
-          <div>
-            <div class="kpi-value" id="kpi-total-students">{{ total_students }}</div>
-            <div class="kpi-label">Total Students</div>
-          </div>
-        </div>
-        <div class="kpi-sub" id="kpi-students-sub">{{ active_students }} active · {{ inactive_students }} inactive</div>
-      </div>
-    </div>
-    <!-- Occupied Beds -->
-    <div class="col-6 col-md-4 col-xl-2">
-      <div class="kpi-card kpi-green h-100">
-        <div class="d-flex align-items-center gap-3 mb-2">
-          <div class="kpi-icon green"><i class="bi bi-bed-fill"></i></div>
-          <div>
-            <div class="kpi-value" id="kpi-occupied-beds">{{ occupied_beds }}</div>
-            <div class="kpi-label">Beds Occupied</div>
-          </div>
-        </div>
-        <div class="mini-progress mt-1">
-          <div class="mini-progress-bar" id="kpi-occupancy-progress" data-width="{{ occupancy_pct }}" style="background: var(--accent-green); width: {{ occupancy_pct }}%;"></div>
-        </div>
-        <div class="kpi-sub mt-1" id="kpi-occupancy-sub">{{ occupancy_pct }}% occupancy · {{ vacant_beds }} vacant</div>
-      </div>
-    </div>
-    <!-- Revenue -->
-    <div class="col-6 col-md-4 col-xl-2">
-      <div class="kpi-card kpi-purple h-100">
-        <div class="d-flex align-items-center gap-3 mb-2">
-          <div class="kpi-icon purple"><i class="bi bi-currency-rupee"></i></div>
-          <div>
-            <div class="kpi-value" id="kpi-monthly-revenue">₹{{ monthly_revenue|floatformat:0 }}</div>
-            <div class="kpi-label">Monthly Revenue</div>
-          </div>
-        </div>
-        <div class="kpi-sub" id="kpi-revenue-sub">₹{{ today_revenue|floatformat:0 }} today</div>
-      </div>
-    </div>
-    <!-- Complaints -->
-    <div class="col-6 col-md-4 col-xl-2">
-      <div class="kpi-card kpi-orange h-100">
-        <div class="d-flex align-items-center gap-3 mb-2">
-          <div class="kpi-icon orange"><i class="bi bi-exclamation-triangle-fill"></i></div>
-          <div>
-            <div class="kpi-value" id="kpi-open-complaints">{{ open_complaints }}</div>
-            <div class="kpi-label">Open Complaints</div>
-          </div>
-        </div>
-        <div class="kpi-sub" id="kpi-complaints-sub">{{ resolved_complaints }} resolved total</div>
-      </div>
-    </div>
-    <!-- Staff -->
-    <div class="col-6 col-md-4 col-xl-2">
-      <div class="kpi-card kpi-yellow h-100">
-        <div class="d-flex align-items-center gap-3 mb-2">
-          <div class="kpi-icon yellow"><i class="bi bi-people-fill"></i></div>
-          <div>
-            <div class="kpi-value" id="kpi-total-staff">{{ total_staff }}</div>
-            <div class="kpi-label">Total Staff</div>
-          </div>
-        </div>
-        <div class="kpi-sub" id="kpi-staff-sub">{{ active_staff }} active</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── Row 2: Charts + System Health ── -->
-  <div class="row g-3 mb-4">
-    <!-- Revenue Chart -->
-    <div class="col-12 col-lg-8">
-      <div class="panel-card h-100">
-        <div class="panel-title">
-          <i class="bi bi-graph-up-arrow"></i> Monthly Revenue Trend (Last 6 Months)
-          <span class="ms-auto badge s-success">₹{{ total_revenue|floatformat:0 }} Total</span>
-        </div>
-        <div class="chart-wrap">
-          <canvas id="revenueChart"></canvas>
-        </div>
-      </div>
-    </div>
-
-    <!-- System Health + Quick Stats -->
-    <div class="col-12 col-lg-4">
-      <div class="panel-card h-100">
-        <div class="panel-title"><i class="bi bi-activity"></i> System Health</div>
-
-        <div class="health-row">
-          <div class="health-dot h-ok"></div>
-          <span class="flex-grow-1 text-white opacity-70" style="font-size:0.82rem;">Database</span>
-          <span class="badge s-success">Online</span>
-        </div>
-        <div class="health-row">
-          {% if disk_pct > 90 %}
-          <div class="health-dot h-err"></div>
-          {% elif disk_pct > 75 %}
-          <div class="health-dot h-warn"></div>
-          {% else %}
-          <div class="health-dot h-ok"></div>
-          {% endif %}
-          <span class="flex-grow-1 text-white opacity-70" style="font-size:0.82rem;">Disk Storage</span>
-          <span class="badge {% if disk_pct > 90 %}s-danger{% elif disk_pct > 75 %}s-warning{% else %}s-success{% endif %}">{{ disk_pct }}%</span>
-        </div>
-        <div class="health-row">
-          <div class="health-dot h-ok"></div>
-          <span class="flex-grow-1 text-white opacity-70" style="font-size:0.82rem;">Web Server</span>
-          <span class="badge s-success">Running</span>
-        </div>
-        <div class="health-row">
-          <div class="health-dot h-ok"></div>
-          <span class="flex-grow-1 text-white opacity-70" style="font-size:0.82rem;">Session Service</span>
-          <span class="badge s-success">Active</span>
-        </div>
-
-        <hr style="border-color: var(--glass-border);">
-
-        <div class="row g-2 text-center mt-1">
-          <div class="col-4">
-            <div class="kpi-value" id="kpi-total-users" style="font-size:1.5rem; color: var(--accent-blue);">{{ total_users }}</div>
-            <div class="kpi-sub">Total Users</div>
-          </div>
-          <div class="col-4">
-            <div class="kpi-value" id="kpi-active-users" style="font-size:1.5rem; color: var(--accent-green);">{{ active_users }}</div>
-            <div class="kpi-sub">Active Users</div>
-          </div>
-          <div class="col-4">
-            <div class="kpi-value" id="kpi-pending-leaves" style="font-size:1.5rem; color: var(--accent-orange);">{{ pending_leaves }}</div>
-            <div class="kpi-sub">Pending Leaves</div>
-          </div>
-        </div>
-
-        <div class="mt-3">
-          <div class="d-flex justify-content-between mb-1" style="font-size:0.75rem; color:rgba(255,255,255,0.5);">
-            <span id="kpi-disk-text">Disk: {{ disk_used_gb }} GB / {{ disk_total_gb }} GB</span>
-            <span id="kpi-disk-pct-text">{{ disk_pct }}%</span>
-          </div>
-          <div class="mini-progress">
-            <div class="mini-progress-bar" id="kpi-disk-progress" data-width="{{ disk_pct }}" data-bg="{% if disk_pct > 90 %}var(--accent-red){% elif disk_pct > 75 %}var(--accent-yellow){% else %}var(--accent-green){% endif %}" style="width: {{ disk_pct }}%;"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── Row 3: Infrastructure Overview ── -->
-  <p class="sa-section-label">Infrastructure & Occupancy</p>
-  <div class="row g-3 mb-4">
+  <p class="sa-section-label">Infrastructure &amp; Occupancy</p>
+  <div class="row g-3 mb-3">
     <div class="col-6 col-md-3">
       <div class="kpi-card kpi-blue text-center">
-        <div class="kpi-value text-center" style="color: var(--accent-blue);">{{ total_blocks }}</div>
-        <div class="kpi-label text-center">Hostel Blocks</div>
+        <div class="kpi-value" data-stat="total_blocks">{{ total_blocks }}</div>
+        <div class="kpi-label">Hostel Buildings</div>
       </div>
     </div>
     <div class="col-6 col-md-3">
       <div class="kpi-card kpi-cyan text-center">
-        <div class="kpi-value text-center" style="color: var(--accent-cyan);">{{ total_floors }}</div>
-        <div class="kpi-label text-center">Floors</div>
+        <div class="kpi-value" data-stat="total_floors">{{ total_floors }}</div>
+        <div class="kpi-label">Floors</div>
       </div>
     </div>
     <div class="col-6 col-md-3">
       <div class="kpi-card kpi-green text-center">
-        <div class="kpi-value text-center" style="color: var(--accent-green);">{{ total_rooms }}</div>
-        <div class="kpi-label text-center">Rooms</div>
+        <div class="kpi-value" data-stat="total_rooms">{{ total_rooms }}</div>
+        <div class="kpi-label">Rooms</div>
       </div>
     </div>
     <div class="col-6 col-md-3">
       <div class="kpi-card kpi-purple text-center">
-        <div class="kpi-value text-center" style="color: var(--accent-purple);">{{ total_beds }}</div>
-        <div class="kpi-label text-center">Total Beds</div>
+        <div class="kpi-value" data-stat="total_beds">{{ total_beds }}</div>
+        <div class="kpi-label">Total Beds</div>
       </div>
     </div>
   </div>
 
-  <!-- ── Row 4: Pie Charts + Financial Summary ── -->
-  <div class="row g-3 mb-4">
-    <!-- Student Gender Chart -->
-    <div class="col-12 col-md-4">
-      <div class="panel-card h-100">
-        <div class="panel-title"><i class="bi bi-gender-ambiguous"></i> Student Gender Split</div>
-        <div class="chart-wrap" style="height:180px;">
-          <canvas id="genderChart"></canvas>
-        </div>
-        <div class="d-flex justify-content-center gap-4 mt-2" style="font-size:0.78rem; color:rgba(255,255,255,0.6);">
-          <span><span style="color:var(--accent-blue);">&#9632;</span> Male: {{ gender_male }}</span>
-          <span><span style="color:var(--accent-purple);">&#9632;</span> Female: {{ gender_female }}</span>
-        </div>
+  <div class="sa-panels">
+    <section class="panel-card">
+      <div class="panel-title"><i class="bi bi-people"></i> Student Gender Split</div>
+      <div class="chart-wrap">
+        <canvas id="genderChart" aria-label="Student gender split" role="img"></canvas>
+        <div class="chart-empty" hidden>No students recorded</div>
       </div>
-    </div>
-
-    <!-- Bed Occupancy -->
-    <div class="col-12 col-md-4">
-      <div class="panel-card h-100">
-        <div class="panel-title"><i class="bi bi-house-fill"></i> Bed Occupancy</div>
-        <div class="chart-wrap" style="height:180px;">
-          <canvas id="bedChart"></canvas>
-        </div>
-        <div class="d-flex justify-content-center gap-4 mt-2" style="font-size:0.78rem; color:rgba(255,255,255,0.6);">
-          <span><span style="color:var(--accent-green);">&#9632;</span> Occupied: {{ occupied_beds }}</span>
-          <span><span style="color:rgba(255,255,255,0.2);">&#9632;</span> Vacant: {{ vacant_beds }}</span>
-        </div>
+      <div class="sa-legend">
+        <span class="kpi-blue">Male <b data-stat="gender_male">{{ gender_male }}</b></span>
+        <span class="kpi-purple">Female <b data-stat="gender_female">{{ gender_female }}</b></span>
+        <span class="kpi-cyan">Other <b data-stat="gender_other">{{ gender_other }}</b></span>
       </div>
-    </div>
-
-    <!-- Financial Summary -->
-    <div class="col-12 col-md-4">
-      <div class="panel-card h-100">
-        <div class="panel-title"><i class="bi bi-wallet2"></i> Financial Summary</div>
-        <div class="health-row">
-          <i class="bi bi-arrow-up-circle-fill me-2" style="color:var(--accent-green);"></i>
-          <span class="flex-grow-1 text-white opacity-70" style="font-size:0.82rem;">Total Revenue</span>
-          <span class="fw-bold" style="color:var(--accent-green);">₹{{ total_revenue|floatformat:0 }}</span>
-        </div>
-        <div class="health-row">
-          <i class="bi bi-calendar-check me-2" style="color:var(--accent-blue);"></i>
-          <span class="flex-grow-1 text-white opacity-70" style="font-size:0.82rem;">This Month</span>
-          <span class="fw-bold" style="color:var(--accent-blue);">₹{{ monthly_revenue|floatformat:0 }}</span>
-        </div>
-        <div class="health-row">
-          <i class="bi bi-sun me-2" style="color:var(--accent-yellow);"></i>
-          <span class="flex-grow-1 text-white opacity-70" style="font-size:0.82rem;">Today's Collection</span>
-          <span class="fw-bold" style="color:var(--accent-yellow);">₹{{ today_revenue|floatformat:0 }}</span>
-        </div>
-        <div class="health-row">
-          <i class="bi bi-clock-history me-2" style="color:var(--accent-orange);"></i>
-          <span class="flex-grow-1 text-white opacity-70" style="font-size:0.82rem;">Pending Payments</span>
-          <span class="fw-bold" style="color:var(--accent-orange);">{{ pending_payments }}</span>
-        </div>
-        <div class="health-row">
-          <i class="bi bi-exclamation-circle me-2" style="color:var(--accent-red);"></i>
-          <span class="flex-grow-1 text-white opacity-70" style="font-size:0.82rem;">Outstanding Dues</span>
-          <span class="fw-bold" style="color:var(--accent-red);">₹{{ total_outstanding|floatformat:0 }}</span>
-        </div>
+    </section>
+    <section class="panel-card">
+      <div class="panel-title"><i class="bi bi-house-fill"></i> Bed Occupancy</div>
+      <div class="chart-wrap">
+        <canvas id="bedChart" aria-label="Bed occupancy" role="img"></canvas>
+        <div class="chart-empty" hidden>No beds recorded</div>
       </div>
-    </div>
+      <div class="sa-legend">
+        <span class="kpi-green">Occupied <b data-stat="occupied_beds">{{ occupied_beds }}</b></span>
+        <span class="kpi-gray">Vacant <b data-stat="vacant_beds">{{ vacant_beds }}</b></span>
+      </div>
+    </section>
+    {% if can_view_fees %}
+    <section class="panel-card">
+      <div class="panel-title"><i class="bi bi-wallet2"></i> Financial Summary</div>
+      <div class="health-row">Total Revenue <strong data-money="total_revenue">₹{{ total_revenue|floatformat:"-2" }}</strong></div>
+      <div class="health-row">This Month <strong data-money="monthly_revenue">₹{{ monthly_revenue|floatformat:"-2" }}</strong></div>
+      <div class="health-row">Today's Collection <strong data-money="today_revenue">₹{{ today_revenue|floatformat:"-2" }}</strong></div>
+      <div class="health-row"><a href="{% url 'fee_transactions' %}">Payments received</a><strong data-stat="transaction_count">{{ transaction_count }}</strong></div>
+      <div class="health-row"><a href="{% url 'fee_manager' %}">View outstanding dues <i class="bi bi-arrow-right"></i></a></div>
+    </section>
+    {% endif %}
   </div>
 
-  <!-- ── Row 5: Module Quick Access ── -->
+  {% if user.is_superuser or user.profile.role.is_superadmin %}
   <p class="sa-section-label">Module Navigation</p>
   <div class="row g-2 mb-4">
-    {% if user.is_superuser or user.profile.role.is_superadmin %}
     <div class="col-6 col-md-4 col-lg-3">
       <a href="{% url 'staff_list' %}" class="shortcut-card">
         <div class="shortcut-icon" style="background:rgba(234,179,8,0.15); color:var(--accent-yellow);">
@@ -557,7 +188,7 @@ html[data-theme="light"] {
         </div>
         <div>
           <div style="font-size:0.85rem; font-weight:600;">Staff</div>
-          <div class="kpi-sub">{{ total_staff }} members</div>
+          <div class="kpi-sub"><span data-stat="total_staff">{{ total_staff }}</span> staff</div>
         </div>
       </a>
     </div>
@@ -568,12 +199,10 @@ html[data-theme="light"] {
         </div>
         <div>
           <div style="font-size:0.85rem; font-weight:600;">Complaints</div>
-          <div class="kpi-sub">{{ open_complaints }} open</div>
+          <div class="kpi-sub"><span data-stat="open_complaints">{{ open_complaints }}</span> open</div>
         </div>
       </a>
     </div>
-
-
 
     <div class="col-6 col-md-4 col-lg-3">
       <a href="{% url 'reports_dashboard' %}" class="shortcut-card">
@@ -597,15 +226,13 @@ html[data-theme="light"] {
         </div>
       </a>
     </div>
-    {% endif %}
   </div>
+  {% endif %}
 
-  <!-- ── Row 6: Recent Activity Tables ── -->
+  <!-- Recent Activity -->
   <div class="row g-3 mb-4">
 
-
-    <!-- Recent Complaints -->
-    <div class="col-12 col-lg-6">
+    <div class="col-12">
       <div class="panel-card">
         <div class="panel-title">
           <i class="bi bi-chat-left-text-fill"></i> Recent Complaints
@@ -619,7 +246,7 @@ html[data-theme="light"] {
             <tbody>
               {% for c in recent_complaints %}
               <tr>
-                <td>{{ c.title|truncatechars:22 }}</td>
+                <td>{{ c.title|truncatechars:64 }}</td>
                 <td>{{ c.get_category_display }}</td>
                 <td>
                   <span class="badge-status {% if c.status == 'resolved' %}s-success{% elif c.status == 'pending' %}s-warning{% else %}s-info{% endif %}">
@@ -637,7 +264,7 @@ html[data-theme="light"] {
     </div>
   </div>
 
-  <!-- ── Row 8: System Audit Logs ── -->
+  <!-- ── System Audit Logs ── -->
   <p class="sa-section-label" id="logs-anchor">System Audit Logs</p>
   <div class="panel-card mb-4" id="logs-panel">
     <div class="panel-title d-flex align-items-center justify-content-between flex-wrap gap-3">
@@ -645,31 +272,23 @@ html[data-theme="light"] {
         <i class="bi bi-clock-history"></i>
         <span>Security & Administrative Audit Logs</span>
       </div>
-      <!-- Log filters -->
-      <form method="get" action="{% url 'superadmin_dashboard' %}#logs-anchor" class="d-flex align-items-center gap-2 flex-wrap" id="logs-filter-form">
-        <input type="text" name="log_q" value="{{ log_search_query|default:'' }}" placeholder="Search details, actor, IP..." class="form-control form-control-sm rounded-pill text-white bg-dark border-secondary px-3" style="width:180px; font-size:0.8rem;">
-        
-        <select name="log_action" class="form-select form-select-sm rounded-pill text-white bg-dark border-secondary px-3" style="width:130px; font-size:0.8rem;">
-          <option value="">All Actions</option>
-          {% for code, label in log_actions %}
-          <option value="{{ code }}" {% if log_action_selected == code %}selected{% endif %}>{{ label }}</option>
-          {% endfor %}
-        </select>
-
-        <span class="text-white opacity-60" style="font-size: 0.75rem;">From:</span>
-        <input type="date" name="log_start_date" value="{{ log_start_date|default:'' }}" class="form-control form-control-sm rounded-pill text-white bg-dark border-secondary px-2" style="width:120px; font-size:0.75rem;">
-        
-        <span class="text-white opacity-60" style="font-size: 0.75rem;">To:</span>
-        <input type="date" name="log_end_date" value="{{ log_end_date|default:'' }}" class="form-control form-control-sm rounded-pill text-white bg-dark border-secondary px-2" style="width:120px; font-size:0.75rem;">
-
-        <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3" title="Apply Filter"><i class="bi bi-filter"></i> Filter</button>
-        <button type="submit" name="log_export" value="csv" class="btn btn-sm btn-outline-success rounded-pill px-3" title="Export to CSV"><i class="bi bi-file-earmark-arrow-down"></i> Export</button>
-
-        {% if log_search_query or log_action_selected or log_start_date or log_end_date %}
-        <a href="{% url 'superadmin_dashboard' %}#logs-anchor" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Clear</a>
-        {% endif %}
-      </form>
     </div>
+    <form method="get" action="{% url 'superadmin_dashboard' %}#logs-anchor" id="logs-filter-form">
+      <input type="search" name="log_q" value="{{ log_search_query }}" aria-label="Search audit logs" placeholder="Search details, actor, IP…" class="form-control">
+      <select name="log_action" aria-label="Filter by action" class="form-select">
+        <option value="">All actions</option>
+        {% for code, label in log_actions %}
+        <option value="{{ code }}" {% if log_action_selected == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <label>From <input type="date" name="log_start_date" value="{{ log_start_date }}" class="form-control"></label>
+      <label>To <input type="date" name="log_end_date" value="{{ log_end_date }}" class="form-control"></label>
+      <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-filter"></i> Filter</button>
+      <button type="submit" name="log_export" value="csv" class="btn btn-sm btn-outline-success"><i class="bi bi-download"></i> Export</button>
+      {% if log_search_query or log_action_selected or log_start_date or log_end_date %}
+      <a href="{% url 'superadmin_dashboard' %}#logs-anchor" class="btn btn-sm btn-outline-secondary">Clear</a>
+      {% endif %}
+    </form>
 
     <div class="table-responsive mt-3" id="audit-logs-table-container" style="max-height: 520px; overflow-y: auto;">
       <table class="table sa-table mb-0">
@@ -690,29 +309,29 @@ html[data-theme="light"] {
     </div>
 
     <!-- Pagination -->
-    <div id="audit-logs-pagination">
+    <div id="audit-logs-pagination" data-page="{{ recent_logs.number }}" data-has-next="{{ recent_logs.has_next|yesno:'true,false' }}">
       {% if recent_logs.has_other_pages %}
-      <nav class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top" style="border-color: var(--glass-border) !important;">
+      <nav class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 pt-3 border-top" style="border-color: var(--glass-border) !important;">
         <small class="text-muted">Showing {{ recent_logs.start_index }} to {{ recent_logs.end_index }} of {{ recent_logs.paginator.count }} logs</small>
         <ul class="pagination pagination-sm mb-0">
           {% if recent_logs.has_previous %}
-          <li class="page-item"><a class="page-link text-white bg-dark border-secondary" href="?log_q={{ log_search_query|default:'' }}&log_action={{ log_action_selected }}&log_start_date={{ log_start_date|default:'' }}&log_end_date={{ log_end_date|default:'' }}&log_page={{ recent_logs.previous_page_number }}#logs-anchor"><i class="bi bi-chevron-left"></i></a></li>
+          <li class="page-item"><a class="page-link" href="?log_q={{ log_search_query|urlencode }}&log_action={{ log_action_selected|urlencode }}&log_start_date={{ log_start_date|default:'' }}&log_end_date={{ log_end_date|default:'' }}&log_page={{ recent_logs.previous_page_number }}#logs-anchor"><i class="bi bi-chevron-left"></i></a></li>
           {% else %}
-          <li class="page-item disabled"><span class="page-link bg-dark border-secondary opacity-50"><i class="bi bi-chevron-left"></i></span></li>
+          <li class="page-item disabled"><span class="page-link opacity-50"><i class="bi bi-chevron-left"></i></span></li>
           {% endif %}
 
           {% for num in recent_logs.paginator.page_range %}
             {% if recent_logs.number == num %}
             <li class="page-item active"><span class="page-link bg-primary border-primary">{{ num }}</span></li>
             {% elif num > recent_logs.number|add:'-3' and num < recent_logs.number|add:'3' %}
-            <li class="page-item"><a class="page-link text-white bg-dark border-secondary" href="?log_q={{ log_search_query|default:'' }}&log_action={{ log_action_selected }}&log_start_date={{ log_start_date|default:'' }}&log_end_date={{ log_end_date|default:'' }}&log_page={{ num }}#logs-anchor">{{ num }}</a></li>
+            <li class="page-item"><a class="page-link" href="?log_q={{ log_search_query|urlencode }}&log_action={{ log_action_selected|urlencode }}&log_start_date={{ log_start_date|default:'' }}&log_end_date={{ log_end_date|default:'' }}&log_page={{ num }}#logs-anchor">{{ num }}</a></li>
             {% endif %}
           {% endfor %}
 
           {% if recent_logs.has_next %}
-          <li class="page-item"><a class="page-link text-white bg-dark border-secondary" href="?log_q={{ log_search_query|default:'' }}&log_action={{ log_action_selected }}&log_start_date={{ log_start_date|default:'' }}&log_end_date={{ log_end_date|default:'' }}&log_page={{ recent_logs.next_page_number }}#logs-anchor"><i class="bi bi-chevron-right"></i></a></li>
+          <li class="page-item"><a class="page-link" href="?log_q={{ log_search_query|urlencode }}&log_action={{ log_action_selected|urlencode }}&log_start_date={{ log_start_date|default:'' }}&log_end_date={{ log_end_date|default:'' }}&log_page={{ recent_logs.next_page_number }}#logs-anchor"><i class="bi bi-chevron-right"></i></a></li>
           {% else %}
-          <li class="page-item disabled"><span class="page-link bg-dark border-secondary opacity-50"><i class="bi bi-chevron-right"></i></span></li>
+          <li class="page-item disabled"><span class="page-link opacity-50"><i class="bi bi-chevron-right"></i></span></li>
           {% endif %}
         </ul>
       </nav>
@@ -724,190 +343,17 @@ html[data-theme="light"] {
       <div class="spinner-border spinner-border-sm text-primary" role="status">
         <span class="visually-hidden">Loading...</span>
       </div>
-      <span class="ms-2 text-white opacity-70" style="font-size: 0.8rem;">Loading more logs...</span>
+      <span class="ms-2 text-muted" style="font-size: 0.8rem;">Loading more logs...</span>
     </div>
     <div id="logs-no-more" class="text-center text-muted py-3" style="display: none; font-size: 0.8rem;">
       <i class="bi bi-info-circle me-1"></i> No more logs to load.
     </div>
   </div>
+</div>
+{{ stats|json_script:"dashboard-data" }}
+{% endblock %}
 
-  <!-- ── Chart.js Scripts ── -->
-<script id="chart-monthly-labels" type="application/json">{{ monthly_labels|safe }}</script>
-<script id="chart-monthly-data" type="application/json">{{ monthly_data|safe }}</script>
-<script id="chart-gender-data" type="application/json">[{{ gender_male }}, {{ gender_female }}]</script>
-<script id="chart-bed-data" type="application/json">[{{ occupied_beds }}, {{ vacant_beds }}]</script>
+{% block chart_scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script>
-const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-const monthlyLabels = JSON.parse(document.getElementById('chart-monthly-labels').textContent);
-const monthlyData = JSON.parse(document.getElementById('chart-monthly-data').textContent);
-const genderData = JSON.parse(document.getElementById('chart-gender-data').textContent);
-const bedData = JSON.parse(document.getElementById('chart-bed-data').textContent);
-const chartDefaults = {
-  color: isLight ? '#475569' : 'rgba(255,255,255,0.6)',
-  borderColor: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)',
-};
-const chartTextMuted = isLight ? '#64748b' : 'rgba(255,255,255,0.45)';
-const chartGridColor = isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.05)';
-const chartVacantBg = isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)';
-const chartVacantBorder = isLight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.15)';
-
-// Revenue Bar Chart
-const revenueCtx = document.getElementById('revenueChart').getContext('2d');
-new Chart(revenueCtx, {
-  type: 'bar',
-  data: {
-    labels: monthlyLabels,
-    datasets: [{
-      label: 'Revenue (₹)',
-      data: monthlyData,
-      backgroundColor: 'rgba(79,156,249,0.25)',
-      borderColor: 'rgba(79,156,249,0.8)',
-      borderWidth: 2,
-      borderRadius: 8,
-      borderSkipped: false,
-    }]
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    plugins: { legend: { display: false } },
-    scales: {
-      x: {
-        ticks: { color: chartTextMuted, font: { size: 11 } },
-        grid: { color: chartGridColor }
-      },
-      y: {
-        ticks: { color: chartTextMuted, font: { size: 11 },
-          callback: v => '₹' + (v >= 1000 ? (v/1000).toFixed(0)+'k' : v)
-        },
-        grid: { color: chartGridColor }
-      }
-    }
-  }
-});
-
-// Gender Donut Chart
-const gCtx = document.getElementById('genderChart').getContext('2d');
-new Chart(gCtx, {
-  type: 'doughnut',
-  data: {
-    labels: ['Male', 'Female'],
-    datasets: [{
-      data: genderData,
-      backgroundColor: ['rgba(79,156,249,0.8)', 'rgba(168,85,247,0.8)'],
-      borderColor: ['#4f9cf9', '#a855f7'],
-      borderWidth: 2,
-      hoverOffset: 6,
-    }]
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    cutout: '68%',
-    plugins: {
-      legend: { display: false }
-    }
-  }
-});
-
-// Bed Occupancy Donut
-const bCtx = document.getElementById('bedChart').getContext('2d');
-new Chart(bCtx, {
-  type: 'doughnut',
-  data: {
-    labels: ['Occupied', 'Vacant'],
-    datasets: [{
-      data: bedData,
-      backgroundColor: ['rgba(34,197,94,0.8)', chartVacantBg],
-      borderColor: ['#22c55e', chartVacantBorder],
-      borderWidth: 2,
-      hoverOffset: 6,
-    }]
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    cutout: '68%',
-    plugins: { legend: { display: false } }
-  }
-});
-</script>
-
-<script>
-(function() {
-  document.addEventListener('DOMContentLoaded', function() {
-    const tableContainer = document.getElementById('audit-logs-table-container');
-    const tableBody = tableContainer ? tableContainer.querySelector('tbody') : null;
-    if (!tableContainer || !tableBody) return;
-
-    let nextPage = 2;
-    let hasNext = {% if recent_logs.has_next %}true{% else %}false{% endif %};
-    let loading = false;
-
-    // Helper to dynamically move modals to body (avoids backdrop z-index overlay issue)
-    function moveNewModalsToBody() {
-      tableBody.querySelectorAll('.modal').forEach(function(modal) {
-        document.body.appendChild(modal);
-      });
-    }
-
-    // Move initial dashboard log modals
-    moveNewModalsToBody();
-
-    // Hide pagination controls if JS is active
-    const paginationEl = document.getElementById('audit-logs-pagination');
-    if (paginationEl) {
-      paginationEl.style.setProperty('display', 'none', 'important');
-    }
-
-    const spinner = document.getElementById('logs-loading-spinner');
-    const noMoreEl = document.getElementById('logs-no-more');
-
-    // Scroll listener on the scrollable container itself
-    tableContainer.addEventListener('scroll', function() {
-      if (!hasNext || loading) return;
-
-      // When the user has scrolled to the bottom of the container
-      if (tableContainer.scrollHeight - tableContainer.scrollTop <= tableContainer.clientHeight + 40) {
-        loadMoreLogs();
-      }
-    });
-
-    function loadMoreLogs() {
-      loading = true;
-      if (spinner) spinner.style.display = 'block';
-      if (noMoreEl) noMoreEl.style.display = 'none';
-
-      const q = encodeURIComponent('{{ log_search_query|default:"" }}');
-      const action = encodeURIComponent('{{ log_action_selected|default:"" }}');
-      const startDate = encodeURIComponent('{{ log_start_date|default:"" }}');
-      const endDate = encodeURIComponent('{{ log_end_date|default:"" }}');
-
-      const url = `?log_page=${nextPage}&log_q=${q}&log_action=${action}&log_start_date=${startDate}&log_end_date=${endDate}&ajax=1`;
-
-      fetch(url)
-        .then(response => {
-          if (!response.ok) throw new Error('Network response error');
-          return response.json();
-        })
-        .then(data => {
-          if (data.html) {
-            tableBody.insertAdjacentHTML('beforeend', data.html);
-            moveNewModalsToBody();
-          }
-          hasNext = data.has_next;
-          nextPage++;
-          loading = false;
-          if (spinner) spinner.style.display = 'none';
-          if (!hasNext && noMoreEl) {
-            noMoreEl.style.display = 'block';
-          }
-        })
-        .catch(err => {
-          console.error('Error loading audit logs:', err);
-          loading = false;
-          if (spinner) spinner.style.display = 'none';
-        });
-    }
-  });
-})();
-</script>
+<script src="{% static 'javaScript/superadmin.js' %}"></script>
 {% endblock %}

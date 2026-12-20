@@ -181,10 +181,10 @@
             {% else %}
             <div class="brand-icon rounded-3 bg-gradient-primary d-flex align-items-center justify-content-center text-white shadow-sm"
                 style="width: 36px; height: 36px; min-width: 36px;">
-                <span class="material-symbols-outlined fs-5" style="color: #ffffff !important;">apartment</span>
+                <span class="material-symbols-outlined fs-5" style="color: var(--text-main) !important;">apartment</span>
             </div>
             {% endif %}
-            <div class="d-flex flex-column ms-2 sidebar-label overflow-hidden">
+            <div class="d-flex flex-column overflow-hidden">
                 <span class="fw-bold fs-6 lh-1 text-truncate" style="color: var(--text-main, #2B2F38);" title="{{ system_settings.system_name|default:'Apex Hostel' }}">{{ system_settings.system_name|default:"Apex Hostel" }}</span>
                 <span class="mt-1 text-truncate" style="font-size: 0.65rem; color: var(--text-muted, #6B7280);" title="{{ system_settings.organization_name|default:'Management System' }}">{{ system_settings.organization_name|default:"Management System" }}</span>
             </div>

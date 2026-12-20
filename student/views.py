@@ -1,4 +1,7 @@
+from urllib.parse import urlencode
+
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User, Group
@@ -9,13 +12,14 @@ from .forms import StudentForm
 from .models import Student
 
 
-from django.db.models import Q, Count
+from django.db.models import Q, Count, Prefetch
 from django.db.models.functions import ExtractMonth
 from .models import DEPARTMENT_CHOICES, COURSE_CHOICES, STATUS_CHOICES
 
 from django.utils import timezone
 import json
-from authentication.decorators import role_required, permission_required
+from authentication.decorators import check_element_perm, role_required, permission_required
+from room.models import Bed, HostelBuilding
 from django.core.exceptions import PermissionDenied
 
 
@@ -24,39 +28,21 @@ from django.core.exceptions import PermissionDenied
 @permission_required('student', 'view')
 def student_list(request):
     # Student role isolation: Redirect to their own profile if they try to access list
-    if hasattr(request.user, 'profile') and request.user.profile.role.name == 'Student':
+    profile = getattr(request.user, 'profile', None)
+    if profile and profile.role and profile.role.name == 'Student':
         try:
             student_obj = Student.objects.get(user=request.user)
             return redirect('view_student', pk=student_obj.pk)
         except Student.DoesNotExist:
             raise PermissionDenied("Student record not found for this user.")
 
-    query = request.GET.get('q')
-    dept = request.GET.get('department')
-    course = request.GET.get('course')
-    status = request.GET.get('status')
-    
-    # Attempt migrating any file-based student photos on disk to persistent Base64 in PostgreSQL
-    try:
-        import os, base64, mimetypes
-        from django.conf import settings as _settings
-        pending_students = Student.objects.filter(photo_data__isnull=True).exclude(photo='')
-        for s in pending_students[:10]:
-            if s.photo and hasattr(s.photo, 'name') and s.photo.name:
-                p = os.path.join(str(_settings.MEDIA_ROOT), str(s.photo.name))
-                if os.path.exists(p):
-                    with open(p, 'rb') as f:
-                        raw = f.read()
-                    if raw:
-                        mime, _ = mimetypes.guess_type(s.photo.name)
-                        mime = mime or 'image/jpeg'
-                        b64 = f"data:{mime};base64,{base64.b64encode(raw).decode('utf-8')}"
-                        Student.objects.filter(pk=s.pk).update(photo_data=b64)
-    except Exception:
-        pass
-
-    students = Student.objects.select_related('user').all()
-    
+    filters = {
+        name: request.GET.get(name, '').strip()
+        for name in ('q', 'department', 'course', 'status')
+    }
+    # Student.photo_url already migrates legacy photos when the page is rendered.
+    students = Student.objects.order_by('-pk')
+    query = filters['q']
     if query:
         students = students.filter(
             Q(name__icontains=query) |
@@ -64,27 +50,27 @@ def student_list(request):
             Q(email__icontains=query) |
             Q(phone_number__icontains=query)
         )
-    
-    if dept:
-        students = students.filter(department=dept)
-    
-    if course:
-        students = students.filter(course=course)
-        
-    if status:
-        students = students.filter(status=status)
-        
+    for name in ('department', 'course', 'status'):
+        if filters[name]:
+            students = students.filter(**{name: filters[name]})
+
+    can_delete = check_element_perm(request.user, 'btn_student_delete')
+    if can_delete:
+        students = students.prefetch_related(Prefetch(
+            'allocated_beds', queryset=Bed.objects.select_related('room'), to_attr='registry_beds',
+        ))
+
+    paginator = Paginator(students, 10)
+    page = paginator.get_page(request.GET.get('page'))
     context = {
-        'students': students,
-        'departments': [choice[0] for choice in DEPARTMENT_CHOICES],
-        'courses': [choice[0] for choice in COURSE_CHOICES],
-        'statuses': [choice[0] for choice in STATUS_CHOICES],
-        'current_filters': {
-            'q': query,
-            'department': dept,
-            'course': course,
-            'status': status,
-        }
+        'students': page,
+        'page_numbers': paginator.get_elided_page_range(page.number, on_each_side=1, on_ends=1),
+        'filter_query': urlencode({k: v for k, v in filters.items() if v}),
+        'current_filters': filters,
+        'departments': list(dict.fromkeys(code for code, _ in DEPARTMENT_CHOICES)),
+        'courses': [code for code, _ in COURSE_CHOICES],
+        'statuses': [code for code, _ in STATUS_CHOICES],
+        'can_delete_student': can_delete,
     }
     return render(request, 'student/student_list.html', context)
 
@@ -236,7 +222,6 @@ def delete_student(request, pk):
     student = get_object_or_404(Student, pk=pk)
 
     # Prevent deleting student if currently allocated to a bed
-    from room.models import Bed
     allocated_bed = Bed.objects.filter(student=student).select_related('room').first()
     if allocated_bed:
         messages.error(
@@ -257,7 +242,6 @@ def delete_student(request, pk):
 
 
 from decimal import Decimal
-from room.models import HostelBuilding, Bed
 from .models import StudentFeePayment
 
 @login_required

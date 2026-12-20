@@ -1,213 +1,200 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load rbac_tags %}
+{% load static rbac_tags %}
 
 {% block title %} | Student Records{% endblock %}
 
 {% block content %}
-<div class="container-fluid py-4">
-    <!-- Main Dashboard Card -->
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-        <!-- Card Header -->
-        <div class="card-header bg-white border-0 py-3 px-4">
-            <div class="row align-items-center g-3">
-                <div class="col-md-6">
-                    <h5 class="fw-bold mb-0 text-dark">Student Records</h5>
-                    <p class="text-muted small mb-0">Manage all registered students in the system</p>
-                </div>
-                <div class="col-md-6 d-flex justify-content-md-end">
-                    {% if request.user|has_element_perm:'btn_student_add' %}
-                    <a href="{% url 'create_student' %}" class="btn btn-primary btn-sm rounded-3 px-3 shadow-sm border-0">
-                        <i class="bi bi-plus-lg me-1"></i> Add Student
-                    </a>
-                    {% endif %}
-                </div>
-                <div class="col-12 mt-3">
-                    <form method="GET" action="{% url 'student_list' %}" class="row g-2 align-items-center">
-                        <!-- Integrated Search -->
-                        <div class="col-lg-4 col-md-6">
-                            <div class="input-group input-group-sm rounded-3 overflow-hidden border">
-                                <span class="input-group-text bg-white border-0"><i class="bi bi-search text-muted"></i></span>
-                                <input type="search" name="q" class="form-control border-0 shadow-none px-2 py-2" placeholder="Search by name, roll, email..." value="{{ current_filters.q|default_if_none:'' }}">
-                            </div>
-                        </div>
-
-                        <!-- Department Filter -->
-                        <div class="col-lg-2 col-md-3">
-                            <select name="department" class="form-select form-select-sm border rounded-3 shadow-none py-2" onchange="this.form.submit()">
-                                <option value="">Department</option>
-                                {% for dept in departments %}
-                                <option value="{{ dept }}" {% if current_filters.department == dept %}selected{% endif %}>{{ dept }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-
-                        <!-- Course Filter -->
-                        <div class="col-lg-2 col-md-3">
-                            <select name="course" class="form-select form-select-sm border rounded-3 shadow-none py-2" onchange="this.form.submit()">
-                                <option value="">Course</option>
-                                {% for course in courses %}
-                                <option value="{{ course }}" {% if current_filters.course == course %}selected{% endif %}>{{ course }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-
-                        <!-- Status Filter -->
-                        <div class="col-lg-2 col-md-3">
-                            <select name="status" class="form-select form-select-sm border rounded-3 shadow-none py-2" onchange="this.form.submit()">
-                                <option value="">Status</option>
-                                {% for status in statuses %}
-                                <option value="{{ status }}" {% if current_filters.status == status %}selected{% endif %}>{{ status }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-
-                        <!-- Form Actions -->
-                        <div class="col-lg-2 col-md-3 d-flex gap-2">
-                            <button type="submit" class="btn btn-dark btn-sm rounded-3 flex-grow-1 py-2 d-inline-flex align-items-center justify-content-center fw-semibold" style="min-height: 38px;">
-                                <i class="bi bi-funnel me-1"></i> Filter
-                            </button>
-                            {% if current_filters.q or current_filters.department or current_filters.course or current_filters.status %}
-                            <a href="{% url 'student_list' %}" class="btn btn-outline-danger btn-sm rounded-circle shadow-none" title="Clear Filters" style="width: 31px; height: 31px; display: flex; align-items: center; justify-content: center;">
-                                <i class="bi bi-x-lg"></i>
-                            </a>
-                            {% endif %}
-                        </div>
-                    </form>
-                </div>
+<link rel="stylesheet" href="{% static 'css/student_list.css' %}">
+{% has_element_perm request.user 'btn_student_edit' as can_edit_student %}
+<section class="registry card" aria-labelledby="registry-title">
+    <header class="registry-header">
+        <div class="d-flex align-items-center justify-content-between gap-2">
+            <div class="registry-title">
+                <h1 id="registry-title">Student Records</h1>
+                <span class="registry-count">
+                    {{ students.paginator.count }}
+                    {% if filter_query %}result{% else %}student{% endif %}{{ students.paginator.count|pluralize }}
+                </span>
             </div>
+            {% if request.user|has_element_perm:'btn_student_add' %}
+            <a href="{% url 'create_student' %}" class="btn btn-primary registry-add">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Add Student
+            </a>
+            {% endif %}
         </div>
 
-        <!-- Table Body -->
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light sticky-top">
-                    <tr>
-                        <th scope="col" class="ps-4 py-3 fs-6 fw-bold text-uppercase text-secondary" style="font-size: 0.75rem !important; letter-spacing: 0.05em;">Profile</th>
-                        <th scope="col" class="py-3 fs-6 fw-bold text-uppercase text-secondary" style="font-size: 0.75rem !important; letter-spacing: 0.05em;">Roll Number</th>
-                        <th scope="col" class="py-3 fs-6 fw-bold text-uppercase text-secondary" style="font-size: 0.75rem !important; letter-spacing: 0.05em;">Course</th>
-                        <th scope="col" class="py-3 fs-6 fw-bold text-uppercase text-secondary" style="font-size: 0.75rem !important; letter-spacing: 0.05em;">Contact Info</th>
-                        <th scope="col" class="py-3 fs-6 fw-bold text-uppercase text-secondary" style="font-size: 0.75rem !important; letter-spacing: 0.05em;">Admission Date</th>
-                        <th scope="col" class="py-3 fs-6 fw-bold text-uppercase text-secondary" style="font-size: 0.75rem !important; letter-spacing: 0.05em;">Status</th>
-                        <th scope="col" class="pe-4 py-3 fs-6 fw-bold text-uppercase text-secondary text-end" style="font-size: 0.75rem !important; letter-spacing: 0.05em;">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for student in students %}
-                    <tr style="height: 60px;">
-                        <td class="ps-4 py-2">
-                            <div class="d-flex align-items-center">
-                                <div class="flex-shrink-0">
-                                    <img src="{{ student.photo_url }}" alt="{{ student.name }}" class="rounded-circle" style="width: 42px; height: 42px; object-fit: cover;" onerror="this.onerror=null; this.src='{% static 'image/User.jpg' %}';">
-                                </div>
-                                <div class="ms-3">
-                                    <div class="fw-semibold text-dark">{{ student.name }}</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="py-2 fw-medium text-dark">{{ student.roll }}</td>
-                        <td class="py-2">
-                            <span class="badge bg-primary-subtle text-primary border-0 rounded-pill px-3">{{ student.course }}</span>
-                        </td>
-                        <td class="py-2 text-muted small">
-                            <div class="text-dark fw-medium">{{ student.phone_number }}</div>
-                            <div>{{ student.email }}</div>
-                        </td>
-                        <td class="py-2 text-muted small">{{ student.admission_date|date:"d M, Y" }}</td>
-                        <td class="py-2">
-                            {% if student.is_active %}
-                            <span class="badge bg-success-subtle text-success border-0 rounded-pill px-3">Active</span>
-                            {% else %}
-                            <span class="badge bg-danger-subtle text-danger border-0 rounded-pill px-3">Inactive</span>
-                            {% endif %}
-                        </td>
-                        <td class="pe-4 py-2 text-end">
-                            <div class="d-flex justify-content-end align-items-center flex-nowrap" style="gap: 5px;">
-                                <a href="{% url 'view_student' student.pk %}" class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center text-primary" style="width: 30px; height: 30px; min-width: 30px; min-height: 30px; padding: 0; background: rgba(13, 110, 253, 0.08); border: 1px solid rgba(13, 110, 253, 0.2);" title="View Details">
-                                    <i class="bi bi-eye" style="font-size: 0.85rem;"></i>
-                                </a>
-                                {% if request.user|has_element_perm:'btn_student_edit' %}
-                                <a href="{% url 'update_student' student.pk %}" class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center text-warning" style="width: 30px; height: 30px; min-width: 30px; min-height: 30px; padding: 0; background: rgba(255, 193, 7, 0.12); border: 1px solid rgba(255, 193, 7, 0.3);" title="Edit Record">
-                                    <i class="bi bi-pencil-square" style="font-size: 0.85rem;"></i>
-                                </a>
-                                {% endif %}
-                                {% if request.user|has_element_perm:'btn_student_delete' %}
-                                <button type="button" class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center text-danger" style="width: 30px; height: 30px; min-width: 30px; min-height: 30px; padding: 0; background: rgba(220, 53, 69, 0.08); border: 1px solid rgba(220, 53, 69, 0.2);" data-bs-toggle="modal" data-bs-target="#deleteModal-{{ student.pk }}" title="Delete Record">
-                                    <i class="bi bi-trash" style="font-size: 0.85rem;"></i>
-                                </button>
-                                {% endif %}
-                            </div>
+        <form class="registry-filters" action="{% url 'student_list' %}" method="get" role="search">
+            <div class="registry-search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" class="form-control" name="q" value="{{ current_filters.q }}"
+                       placeholder="Name, roll, email or phone" aria-label="Search by name, roll number, email or phone">
+            </div>
+            <select name="department" class="form-select" aria-label="Department" onchange="this.form.submit()">
+                <option value="">Department</option>
+                {% for dept in departments %}
+                <option value="{{ dept }}" {% if current_filters.department == dept %}selected{% endif %}>{{ dept }}</option>
+                {% endfor %}
+            </select>
+            <select name="course" class="form-select" aria-label="Course" onchange="this.form.submit()">
+                <option value="">Course</option>
+                {% for course in courses %}
+                <option value="{{ course }}" {% if current_filters.course == course %}selected{% endif %}>{{ course }}</option>
+                {% endfor %}
+            </select>
+            <select name="status" class="form-select" aria-label="Status" onchange="this.form.submit()">
+                <option value="">Status</option>
+                {% for status in statuses %}
+                <option value="{{ status }}" {% if current_filters.status == status %}selected{% endif %}>{{ status }}</option>
+                {% endfor %}
+            </select>
+            <div class="registry-filter-actions">
+                <button type="submit" class="btn registry-apply"><i class="bi bi-funnel" aria-hidden="true"></i> Filter</button>
+                {% if filter_query %}
+                <a class="registry-reset" href="{% url 'student_list' %}" title="Clear filters" aria-label="Clear filters">
+                    <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </header>
 
-                            <!-- Delete Modal -->
-                            <div class="modal fade text-start" id="deleteModal-{{ student.pk }}" tabindex="-1" aria-hidden="true">
-                                <div class="modal-dialog modal-dialog-centered">
-                                    <div class="modal-content border-0 shadow rounded-4">
-                                        <div class="modal-header border-0 pb-0">
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                        </div>
-                                        <div class="modal-body py-4 text-center">
-                                            <div class="text-danger mb-3">
-                                                <i class="bi bi-exclamation-octagon fs-1"></i>
-                                            </div>
-                                            <h5 class="fw-bold mb-2">Delete Student?</h5>
-                                            <p class="text-muted mb-0">Are you sure you want to delete <strong>{{ student.name }}</strong>?</p>
-                                            {% if student.allocated_beds.first %}
-                                            <div class="alert alert-warning py-2 px-3 mt-3 mb-0 small text-start rounded-3 border-0 bg-warning bg-opacity-10 text-warning-emphasis">
-                                                <i class="bi bi-exclamation-triangle-fill me-1"></i> <strong>Cannot delete:</strong> Student is currently allocated to Room {{ student.allocated_beds.first.room.room_number }} (Bed #{{ student.allocated_beds.first.bed_number }}). Vacate the bed before deleting.
-                                            </div>
-                                            {% else %}
-                                            <p class="text-muted small mt-1">Total recovery of this data is not possible.</p>
-                                            {% endif %}
-                                        </div>
-                                        <div class="modal-footer border-0 pt-0 justify-content-center gap-2 pb-4">
-                                            <button type="button" class="btn btn-light px-4 rounded-3" data-bs-dismiss="modal">Cancel</button>
-                                            {% if not student.allocated_beds.first %}
-                                            <form method="post" action="{% url 'delete_student' student.pk %}">
-                                                {% csrf_token %}
-                                                <button type="submit" class="btn btn-danger px-4 rounded-3 shadow-sm">Delete Student</button>
-                                            </form>
-                                            {% endif %}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="7" class="text-center py-5">
-                            <div class="text-muted">
-                                <i class="bi bi-people mb-2 fs-1 d-block opacity-25"></i>
-                                <p class="mb-0">No students found matching your criteria.</p>
-                            </div>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+    {% if students %}
+    <table class="table registry-table align-middle mb-0" aria-labelledby="registry-title">
+        <thead>
+            <tr>
+                <th scope="col" class="registry-profile">Student</th>
+                <th scope="col" class="registry-course">Course</th>
+                <th scope="col">Contact</th>
+                <th scope="col" class="registry-date">Admission date</th>
+                <th scope="col" class="registry-status">Status</th>
+                <th scope="col" class="registry-actions">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for student in students %}
+            <tr>
+                <td class="registry-profile">
+                    <div class="registry-person">
+                        {% if student.photo_data or student.photo %}
+                        <img src="{{ student.photo_url }}" alt="" width="40" height="40" loading="lazy"
+                             onerror="this.onerror=null; this.src='{% static 'image/User.jpg' %}';">
+                        {% else %}
+                        <span class="registry-initial" aria-hidden="true">{{ student.name|first|upper }}</span>
+                        {% endif %}
+                        <div>
+                            <a class="registry-name" href="{% url 'view_student' student.pk %}">{{ student.name }}</a>
+                            <div class="registry-sub">Roll no. {{ student.roll|default:"—" }}</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="registry-course">
+                    <span class="registry-mobile-label">Course</span>
+                    <span class="fw-medium">{{ student.course|default:"—" }}</span>
+                    {% if student.department %}<div class="registry-sub">{{ student.department }}</div>{% endif %}
+                </td>
+                <td class="registry-contact">
+                    {% if student.phone_number %}<a href="tel:{{ student.phone_number }}">{{ student.phone_number }}</a>{% endif %}
+                    <a class="registry-sub" href="mailto:{{ student.email }}">{{ student.email }}</a>
+                </td>
+                <td class="registry-date">
+                    <span class="registry-mobile-label">Admission date</span>
+                    {{ student.admission_date|date:"d M Y"|default:"—" }}
+                </td>
+                <td class="registry-status">
+                    <span class="registry-badge status-{{ student.status|slugify }}">{{ student.get_status_display }}</span>
+                </td>
+                <td class="registry-actions">
+                    <div class="registry-tools">
+                        <a href="{% url 'view_student' student.pk %}" title="View details" aria-label="View {{ student.name }}">
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </a>
+                        {% if can_edit_student %}
+                        <a href="{% url 'update_student' student.pk %}" title="Edit record" aria-label="Edit {{ student.name }}">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        </a>
+                        {% endif %}
+                        {% if can_delete_student %}
+                        <button type="button" data-bs-toggle="modal" data-bs-target="#deleteModal-{{ student.pk }}"
+                                title="Delete record" aria-label="Delete {{ student.name }}">
+                            <i class="bi bi-trash3" aria-hidden="true"></i>
+                        </button>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="registry-empty">
+        <i class="bi bi-people fs-2" aria-hidden="true"></i>
+        {% if filter_query %}
+        <p>No students match these filters.</p>
+        <a href="{% url 'student_list' %}">Clear filters</a>
+        {% else %}
+        <p>No students registered yet.</p>
+        {% endif %}
+    </div>
+    {% endif %}
 
-        <!-- Pagination -->
-        <div class="card-footer bg-white border-0 py-3 px-4">
-            <nav aria-label="Student list pagination" class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                <p class="text-muted small mb-0">Showing {{ students|length }} students</p>
-                <ul class="pagination pagination-sm mb-0">
-                    <li class="page-item disabled">
-                        <a class="page-link border-0 rounded-circle me-1 d-flex align-items-center" href="#" tabindex="-1" aria-disabled="true">
-                            <i class="bi bi-chevron-left"></i>
-                        </a>
-                    </li>
-                    <li class="page-item active" aria-current="page"><a class="page-link border-0 rounded-circle me-1" href="#">1</a></li>
-                    <li class="page-item"><a class="page-link border-0 rounded-circle me-1" href="#">2</a></li>
-                    <li class="page-item"><a class="page-link border-0 rounded-circle me-1" href="#">3</a></li>
-                    <li class="page-item">
-                        <a class="page-link border-0 rounded-circle d-flex align-items-center" href="#">
-                            <i class="bi bi-chevron-right"></i>
-                        </a>
-                    </li>
-                </ul>
-            </nav>
+    {% if students.has_other_pages %}
+    <footer class="registry-footer">
+        <span>Showing {{ students.start_index }}–{{ students.end_index }} of {{ students.paginator.count }}</span>
+        <nav aria-label="Student list pages">
+            {% if students.has_previous %}
+            <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ students.previous_page_number }}" aria-label="Previous page">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </a>
+            {% endif %}
+            {% for number in page_numbers %}
+                {% if number == students.paginator.ELLIPSIS %}
+                <span aria-hidden="true">{{ number }}</span>
+                {% elif number == students.number %}
+                <span aria-current="page">{{ number }}</span>
+                {% else %}
+                <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ number }}" aria-label="Page {{ number }}">{{ number }}</a>
+                {% endif %}
+            {% endfor %}
+            {% if students.has_next %}
+            <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ students.next_page_number }}" aria-label="Next page">
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+            {% endif %}
+        </nav>
+    </footer>
+    {% endif %}
+</section>
+
+{% if can_delete_student %}
+{% for student in students %}
+<div class="modal fade" id="deleteModal-{{ student.pk }}" tabindex="-1" aria-labelledby="deleteTitle-{{ student.pk }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content p-3 rounded-4">
+            <div class="modal-header border-0">
+                <h2 class="fs-5 fw-bold mb-0" id="deleteTitle-{{ student.pk }}">Delete student?</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            {% with bed=student.registry_beds.0 %}
+            <div class="modal-body py-1">
+                {% if bed %}
+                <p>Vacate Room {{ bed.room.room_number }}, Bed #{{ bed.bed_number }} before deleting <strong>{{ student.name }}</strong>.</p>
+                {% else %}
+                <p>Deleting <strong>{{ student.name }}</strong> will permanently remove their student record{% if student.user_id %} and linked account{% endif %}.</p>
+                {% endif %}
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                {% if not bed %}
+                <form method="post" action="{% url 'delete_student' student.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Delete Student</button>
+                </form>
+                {% endif %}
+            </div>
+            {% endwith %}
         </div>
     </div>
 </div>
+{% endfor %}
+{% endif %}
 {% endblock %}

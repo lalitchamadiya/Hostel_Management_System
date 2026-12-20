@@ -1,4 +1,5 @@
 from django.test import TestCase
+from django.urls import reverse
 from .forms import StudentForm
 from .models import Student
 from django.contrib.auth.models import User
@@ -37,6 +38,72 @@ class StudentFormTests(TestCase):
         Student.objects.create(user=user, email='x@x.com', name='X')
         form = StudentForm(data={'email': 'x@x.com'})
         self.assertFalse(form.is_valid())
+
+
+class StudentRegistryTests(TestCase):
+    def setUp(self):
+        from authentication.models import Role, UserProfile
+
+        admin = User.objects.create_superuser(username='registry_admin', password='test')
+        role = Role.objects.create(name='Super Admin', is_superadmin=True)
+        UserProfile.objects.create(user=admin, role=role)
+        self.client.force_login(admin)
+        self.url = reverse('student_list')
+
+    def test_single_page_reports_each_enrollment_status(self):
+        for status in ('Active', 'Inactive', 'Pending', 'On Leave'):
+            Student.objects.create(name=status, email=f"{status.replace(' ', '')}@example.org", status=status)
+
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'aria-label="Student list pages"')
+        self.assertContains(response, 'status-active">Active</span>')
+        self.assertContains(response, 'status-inactive">Inactive</span>')
+        self.assertContains(response, 'status-pending">Pending</span>')
+        self.assertContains(response, 'status-on-leave">On Leave</span>')
+
+    def test_page_links_retain_search_and_filters(self):
+        Student.objects.bulk_create([
+            Student(name=f'A & B {n}', email=f'student{n}@example.org', course='BBA LLB',
+                    department='LAW', status='On Leave')
+            for n in range(12)
+        ])
+        Student.objects.create(name='A & B excluded', email='other@example.org', course='MCA')
+        filters = {'q': '  A & B ', 'department': 'LAW', 'course': 'BBA LLB', 'status': 'On Leave'}
+
+        first = self.client.get(self.url, filters)
+        self.assertEqual(first.context['students'].paginator.count, 12)
+        self.assertContains(first, 'Showing 1–10 of 12')
+        self.assertContains(first, 'href="?q=A+%26+B&amp;department=LAW&amp;course=BBA+LLB&amp;status=On+Leave&amp;page=2"')
+        self.assertEqual(first.context['students'][0].name, 'A & B 11')
+
+        last = self.client.get(self.url, {**filters, 'page': '2'})
+        self.assertContains(last, 'Showing 11–12 of 12')
+        self.assertEqual([s.name for s in last.context['students']], ['A & B 1', 'A & B 0'])
+        self.assertNotContains(last, 'aria-label="Next page"')
+
+    def test_invalid_page_and_empty_search(self):
+        Student.objects.create(name='Sample', email='sample@example.org', phone_number='9876543210')
+        for page in ('bad', '999'):
+            response = self.client.get(self.url, {'q': '9876543210', 'page': page})
+            self.assertEqual(response.context['students'].number, 1)
+            self.assertContains(response, 'sample@example.org')
+        empty = self.client.get(self.url, {'q': 'unmatched'})
+        self.assertContains(empty, 'No students match these filters.')
+        self.assertNotContains(empty, 'aria-label="Student list pages"')
+
+    def test_allocated_student_has_no_delete_form(self):
+        from room.models import Bed, HostelBuilding, Room
+
+        room = Room.objects.create(building=HostelBuilding.objects.create(name='West'), room_number='107')
+        resident = Student.objects.create(name='Resident', email='resident@example.org')
+        other = Student.objects.create(name='Other', email='other@example.org')
+        Bed.objects.create(room=room, student=resident, bed_number='1')
+
+        response = self.client.get(self.url)
+        self.assertContains(response, 'Vacate Room 107, Bed #1')
+        self.assertNotContains(response, reverse('delete_student', args=[resident.pk]))
+        self.assertContains(response, reverse('delete_student', args=[other.pk]))
 
 
 class StudentPhotoStorageTests(TestCase):

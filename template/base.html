@@ -31,7 +31,7 @@
 
     <!-- Custom CSS applied over Bootstrap 5 -->
 
-    <link rel="stylesheet" type="text/css" href="{% static 'css/style.css' %}?v=1.3">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/style.css' %}?v=1.4">
 
 
 
@@ -185,89 +185,80 @@ document.addEventListener('show.bs.modal', function (event) {
 
 
 
-/* ---- Premium Navigation & Sidebar Features ---- */
+/* Desktop sidebar and mobile drawer */
+(() => {
+  const button = document.getElementById('sidebarToggleBtn');
+  const sidebar = document.querySelector('.sidebar-wrapper');
+  if (!button || !sidebar) return;
 
-(function() {
+  const mobile = window.matchMedia('(max-width: 767.98px)');
+  const overlay = document.getElementById('sidebarOverlay');
+  const main = document.querySelector('main');
+  const menu = sidebar.querySelector('.sidebar-menu-body');
+  const key = 'hms_sidebar_collapsed';
+  let collapsed = localStorage.getItem(key) === '1';
 
-  var btn       = document.getElementById('sidebarToggleBtn');
+  button.setAttribute('aria-controls', 'sidebarMenu');
+  const current = menu.querySelector('.nav-link.active:not(.nav-link-collapse)');
+  if (current) current.setAttribute('aria-current', 'page');
 
-  var sidebar   = document.querySelector('.sidebar-wrapper');
-
-  var overlay   = document.getElementById('sidebarOverlay');
-
-  if (!btn || !sidebar) return;
-
-
-
-  var isMobile  = function() { return window.innerWidth < 768; };
-
-  var STORE_KEY = 'hms_sidebar_collapsed';
-
-
-
-  // Restore desktop state from localStorage
-
-  if (!isMobile() && localStorage.getItem(STORE_KEY) === '1') {
-
-    sidebar.classList.add('sidebar-collapsed');
-
-  }
-
-
-
-  btn.addEventListener('click', function() {
-
-    if (isMobile()) {
-
-      var open = sidebar.classList.toggle('sidebar-mobile-open');
-
-      if (overlay) overlay.classList.toggle('active', open);
-
-    } else {
-
-      var collapsed = sidebar.classList.toggle('sidebar-collapsed');
-
-      localStorage.setItem(STORE_KEY, collapsed ? '1' : '0');
-
+  menu.addEventListener('shown.bs.collapse', event => {
+    const group = event.target.parentElement.getBoundingClientRect();
+    const area = menu.getBoundingClientRect();
+    if (group.bottom > area.bottom) {
+      // Keep the toggle visible even when the group is taller than the menu.
+      menu.scrollTop += Math.min(group.bottom - area.bottom, group.top - area.top);
     }
-
   });
 
-
-
-  if (overlay) {
-
-    overlay.addEventListener('click', function() {
-
-      sidebar.classList.remove('sidebar-mobile-open');
-
-      overlay.classList.remove('active');
-
-    });
-
+  function revealCurrent() {
+    if (!current) return;
+    const item = current.getBoundingClientRect();
+    const area = menu.getBoundingClientRect();
+    if (item.bottom > area.bottom || item.top < area.top) {
+      menu.scrollTop += item.top - area.top - (area.height - item.height) / 2;
+    }
   }
 
+  function renderSidebar(open = false) {
+    const drawer = mobile.matches;
+    sidebar.classList.toggle('sidebar-collapsed', !drawer && collapsed);
+    sidebar.classList.toggle('sidebar-mobile-open', drawer && open);
+    overlay.classList.toggle('active', drawer && open);
+    document.body.classList.toggle('sidebar-open', drawer && open);
+    sidebar.inert = drawer && !open;
+    main.inert = drawer && open;
+    button.setAttribute('aria-expanded', String(drawer ? open : !collapsed));
+    if (!sidebar.inert) revealCurrent();
+  }
 
+  function closeDrawer() {
+    renderSidebar();
+    button.focus({ preventScroll: true });
+  }
 
-  window.addEventListener('resize', function() {
-
-    if (!isMobile()) {
-
-      sidebar.classList.remove('sidebar-mobile-open');
-
-      if (overlay) overlay.classList.remove('active');
-
+  button.addEventListener('click', () => {
+    if (mobile.matches) {
+      if (sidebar.classList.contains('sidebar-mobile-open')) {
+        closeDrawer();
+      } else {
+        renderSidebar(true);
+        const link = current || menu.querySelector('.nav-link');
+        if (link) link.focus({ preventScroll: true });
+      }
     } else {
-
-      sidebar.classList.remove('sidebar-collapsed');
-
+      collapsed = !collapsed;
+      renderSidebar();
+      localStorage.setItem(key, collapsed ? '1' : '0');
     }
-
   });
-
+  overlay.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && sidebar.classList.contains('sidebar-mobile-open')) closeDrawer();
+  });
+  mobile.addEventListener('change', () => renderSidebar());
+  renderSidebar();
 })();
-
-
 
 /* ---- Dynamic Breadcrumb Parser ---- */
 

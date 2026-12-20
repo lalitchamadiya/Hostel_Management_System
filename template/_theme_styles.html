@@ -157,6 +157,12 @@
      2. SIDEBAR NAVIGATION (side_navbar.html & student_side_navbar.html)
      ========================================================================== */
 
+  html[data-theme] .sidebar-pro .nav-link .badge.sidebar-label {
+    color: #fff !important;
+  }
+  html[data-theme] .sidebar-wrapper.sidebar-collapsed .collapse-submenu-list {
+    border-left: 0 !important;
+  }
   /* --- Dark Mode Sidebar --- */
   html[data-theme="dark"] .sidebar-wrapper,
   html[data-theme="dark"] .sidebar-pro {
@@ -178,7 +184,7 @@
     color: #f8fafc !important;
   }
 
-  html[data-theme="dark"] .sidebar-brand span.text-truncate,
+  html[data-theme="dark"] .sidebar-brand span.text-truncate:not(.fw-bold),
   html[data-theme="dark"] .sidebar-student-brand-sub {
     color: #94a3b8 !important;
   }
@@ -194,7 +200,7 @@
   }
 
   html[data-theme="dark"] .sidebar-pro .section-title {
-    color: #64748b !important;
+    color: #94a3b8 !important;
   }
 
   /* Dynamic Hover in Dark Mode - Uses Configured Theme Color */
@@ -202,7 +208,6 @@
   html[data-theme="dark"] .sidebar-wrapper .nav-link:hover {
     background: linear-gradient(90deg, rgba(var(--theme-hex-rgb), 0.22) 0%, rgba(var(--theme-hex-rgb), 0.1) 100%) !important;
     color: #ffffff !important;
-    border-left: 3px solid var(--theme-hex) !important;
     box-shadow: 0 2px 10px rgba(var(--theme-hex-rgb), 0.2) !important;
   }
 
@@ -213,8 +218,6 @@
   html[data-theme="dark"] .sidebar-pro .nav-link:hover .bi,
   html[data-theme="dark"] .sidebar-pro .nav-link:hover .material-symbols-outlined {
     color: var(--theme-hex) !important;
-    filter: drop-shadow(0 0 6px var(--theme-hex-glow));
-    transform: scale(1.1);
   }
 
   /* Active Sidebar Item in Dark Mode: Uses Theme Hex Color */
@@ -223,7 +226,7 @@
     background: linear-gradient(135deg, var(--theme-hex) 0%, var(--theme-hex-hover) 100%) !important;
     border: 1px solid rgba(var(--theme-hex-rgb), 0.6) !important;
     color: #ffffff !important;
-    box-shadow: 0 4px 14px var(--theme-hex-glow) !important;
+    box-shadow: none !important;
   }
 
   html[data-theme="dark"] .sidebar-pro .nav-link.active .sidebar-label,
@@ -278,7 +281,7 @@
     color: #0f172a !important;
   }
 
-  html[data-theme="light"] .sidebar-brand span.text-truncate,
+  html[data-theme="light"] .sidebar-brand span.text-truncate:not(.fw-bold),
   html[data-theme="light"] .sidebar-student-brand-sub {
     color: #64748b !important;
   }
@@ -294,7 +297,7 @@
   }
 
   html[data-theme="light"] .sidebar-pro .section-title {
-    color: #94a3b8 !important;
+    color: #607089 !important;
   }
 
   /* Dynamic Hover in Light Mode - Uses Configured Theme Color */
@@ -302,7 +305,6 @@
   html[data-theme="light"] .sidebar-wrapper .nav-link:hover {
     background: linear-gradient(90deg, rgba(var(--theme-hex-rgb), 0.14) 0%, rgba(var(--theme-hex-rgb), 0.05) 100%) !important;
     color: var(--theme-hex) !important;
-    border-left: 3px solid var(--theme-hex) !important;
     box-shadow: 0 2px 8px rgba(var(--theme-hex-rgb), 0.12) !important;
   }
 
@@ -310,22 +312,22 @@
   html[data-theme="light"] .sidebar-pro .nav-link:hover .bi,
   html[data-theme="light"] .sidebar-pro .nav-link:hover .material-symbols-outlined {
     color: var(--theme-hex) !important;
-    transform: scale(1.08);
   }
 
   /* Active Sidebar Item in Light Mode: Uses Theme Hex Color */
   html[data-theme="light"] .sidebar-pro .nav-link.active,
   html[data-theme="light"] .sidebar-wrapper .nav-link.active {
-    background: linear-gradient(135deg, rgba(var(--theme-hex-rgb), 0.15) 0%, rgba(var(--theme-hex-rgb), 0.25) 100%) !important;
-    border: 1px solid rgba(var(--theme-hex-rgb), 0.4) !important;
+    background: rgba(var(--theme-hex-rgb), 0.10) !important;
+    border: 1px solid rgba(var(--theme-hex-rgb), 0.18) !important;
     color: var(--theme-hex) !important;
-    box-shadow: 0 3px 10px rgba(var(--theme-hex-rgb), 0.15) !important;
+    box-shadow: none !important;
   }
 
   html[data-theme="light"] .sidebar-pro .nav-link.active .sidebar-label,
   html[data-theme="light"] .sidebar-pro .nav-link.active .bi,
   html[data-theme="light"] .sidebar-pro .nav-link.active .material-symbols-outlined {
     color: var(--theme-hex) !important;
+    color: color-mix(in srgb, var(--theme-hex) 68%, #111827) !important;
   }
 
   html[data-theme="light"] .sidebar-pro .nav-link.active::before {

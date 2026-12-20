@@ -6,167 +6,14 @@
 
 {% block content %}
 
-<style>
-
-    .sidebar-pro .nav-link-collapse {
-
-        position: relative;
-
-    }
-
-
-
-    .sidebar-pro .collapse-chevron {
-
-        transition: transform 0.2s ease;
-
-        margin-right: 0 !important;
-
-        margin-left: auto;
-
-    }
-
-
-
-    .sidebar-pro .nav-link-collapse:not(.collapsed) .collapse-chevron {
-
-        transform: rotate(180deg);
-
-    }
-
-
-
-    .sidebar-pro .collapse-submenu-list {
-
-        background: rgba(255, 255, 255, 0.02);
-
-        border-radius: 8px;
-
-        margin: 4px 0 6px 12px !important;
-
-        padding: 2px 0 !important;
-
-        list-style: none;
-
-        border-left: 2px solid var(--border-light, rgba(0, 0, 0, 0.06));
-
-    }
-
-
-
-    html[data-theme="light"] .sidebar-pro .collapse-submenu-list {
-
-        background: rgba(0, 0, 0, 0.02);
-
-    }
-
-
-
-    .sidebar-pro .collapse-submenu-list .nav-link {
-
-        margin: 2px 0 !important;
-
-        height: 36px;
-
-        font-size: 0.825rem;
-
-        padding-left: 24px !important;
-
-        width: 100% !important;
-
-        border-radius: 8px !important;
-
-    }
-
-
-
-    .sidebar-pro .collapse-submenu-list .nav-link.active::before {
-
-        display: none !important;
-
-    }
-
-
-
-    /* Collapsed Sidebar Adjustments */
-
-    .sidebar-wrapper.sidebar-collapsed .collapse-chevron {
-
-        display: none !important;
-
-    }
-
-
-
-    .sidebar-wrapper.sidebar-collapsed .collapse-submenu-list {
-
-        margin: 2px auto !important;
-
-        width: 100%;
-
-        background: transparent;
-
-        border-left: none;
-
-    }
-
-
-
-    .sidebar-wrapper.sidebar-collapsed .collapse-submenu-list .nav-link {
-
-        margin: 2px auto !important;
-
-        width: 38px !important;
-
-        height: 38px !important;
-
-        padding: 0 !important;
-
-        justify-content: center;
-
-    }
-
-
-
-    /* Quick Logout Button Interaction */
-
-    .quick-logout-btn {
-
-        opacity: 0.6;
-
-        transition: all 0.2s ease;
-
-    }
-
-
-
-    .quick-logout-btn:hover {
-
-        opacity: 1;
-
-        color: var(--primary) !important;
-
-    }
-
-
-
-    html[data-theme="dark"] .quick-logout-btn:hover {
-
-        color: #ef4444 !important;
-
-    }
-
-</style>
-
-
-
+{% with page=request.resolver_match.url_name|sidebar_page %}
 <div class="p-0 sidebar-wrapper">
 
-    <nav id="sidebarMenu" class="sidebar-pro">
+    <nav id="sidebarMenu" class="sidebar-pro" aria-label="Main navigation">
 
 
 
-        <!-- Brand Header (56px Height) -->
+        <!-- Brand -->
         <div class="sidebar-brand">
             {% if system_settings.favicon_url %}
             <div class="brand-icon rounded-3 d-flex align-items-center justify-content-center shadow-sm"
@@ -200,9 +47,9 @@
 
                 <li class="nav-item">
 
-                    <a class="nav-link {% if request.resolver_match.url_name == 'superadmin_dashboard' %}active{% endif %}"
+                    <a class="nav-link {% if page == 'superadmin_dashboard' %}active{% endif %}"
 
-                        aria-current="page" href="{% url 'superadmin_dashboard' %}" title="Dashboard">
+                        href="{% url 'superadmin_dashboard' %}" title="Dashboard">
 
                         <span class="material-symbols-outlined">speed</span>
 
@@ -226,11 +73,11 @@
 
                 <li class="nav-item">
 
-                    <a class="nav-link nav-link-collapse collapsed {% if request.resolver_match.url_name == 'system_settings_view' %}active{% endif %}"
+                    <a class="nav-link nav-link-collapse {% if page == 'system_settings_view' %}active{% else %}collapsed{% endif %}"
 
                         data-bs-toggle="collapse" href="#settingsCollapse" role="button"
 
-                        aria-expanded="{% if request.resolver_match.url_name == 'system_settings_view' %}true{% else %}false{% endif %}"
+                        aria-expanded="{% if page == 'system_settings_view' %}true{% else %}false{% endif %}"
 
                         aria-controls="settingsCollapse" title="System Settings">
 
@@ -242,7 +89,7 @@
 
                     </a>
 
-                    <div class="collapse {% if request.resolver_match.url_name == 'system_settings_view' %}show{% endif %}"
+                    <div class="collapse {% if page == 'system_settings_view' %}show{% endif %}"
 
                         id="settingsCollapse">
 
@@ -250,7 +97,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'system_settings_view' and request.GET.tab == 'branding' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'system_settings_view' and request.GET.tab|default:'branding' == 'branding' %}active{% endif %}"
 
                                     href="{% url 'system_settings_view' %}?tab=branding" title="Identity & Branding">
 
@@ -264,7 +111,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'system_settings_view' and request.GET.tab == 'theme' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'system_settings_view' and request.GET.tab == 'theme' %}active{% endif %}"
 
                                     href="{% url 'system_settings_view' %}?tab=theme" title="Theme & Styling">
 
@@ -278,7 +125,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'system_settings_view' and request.GET.tab == 'regional' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'system_settings_view' and request.GET.tab == 'regional' %}active{% endif %}"
 
                                     href="{% url 'system_settings_view' %}?tab=regional" title="Regional Defaults">
 
@@ -292,7 +139,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'system_settings_view' and request.GET.tab == 'security' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'system_settings_view' and request.GET.tab == 'security' %}active{% endif %}"
 
                                     href="{% url 'system_settings_view' %}?tab=security" title="Security & Sessions">
 
@@ -306,7 +153,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'system_settings_view' and request.GET.tab == 'access' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'system_settings_view' and request.GET.tab == 'access' %}active{% endif %}"
 
                                     href="{% url 'system_settings_view' %}?tab=access" title="Access Control">
 
@@ -320,7 +167,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'system_settings_view' and request.GET.tab == 'operations' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'system_settings_view' and request.GET.tab == 'operations' %}active{% endif %}"
 
                                     href="{% url 'system_settings_view' %}?tab=operations" title="Data & Systems">
 
@@ -340,13 +187,13 @@
 
                 <li class="nav-item">
 
-                    <a class="nav-link {% if request.resolver_match.url_name == 'role_list' or request.resolver_match.url_name == 'role_create' or request.resolver_match.url_name == 'role_edit' or request.resolver_match.url_name == 'role_delete' %}active{% endif %}"
+                    <a class="nav-link {% if page == 'role_list' %}active{% endif %}"
 
                         href="{% url 'role_list' %}" title="Roles & Permissions">
 
                         <span class="material-symbols-outlined">verified_user</span>
 
-                        <span class="sidebar-label">Roles & Perms</span>
+                        <span class="sidebar-label">Roles &amp; Permissions</span>
 
                     </a>
 
@@ -354,7 +201,7 @@
 
                 <li class="nav-item">
 
-                    <a class="nav-link {% if request.resolver_match.url_name == 'user_management' or request.resolver_match.url_name == 'user_create' or request.resolver_match.url_name == 'user_edit' or request.resolver_match.url_name == 'user_delete' %}active{% endif %}"
+                    <a class="nav-link {% if page == 'user_management' %}active{% endif %}"
 
                         href="{% url 'user_management' %}" title="User Accounts">
 
@@ -374,7 +221,7 @@
 
                 <li class="nav-item">
 
-                    <a class="nav-link {% if request.resolver_match.url_name == 'warden_dashboard' %}active{% endif %}"
+                    <a class="nav-link {% if page == 'warden_dashboard' %}active{% endif %}"
 
                         href="{% url 'warden_dashboard' %}" title="Warden Dashboard">
 
@@ -394,7 +241,7 @@
 
                 <li class="nav-item">
 
-                    <a class="nav-link {% if request.resolver_match.url_name == 'student_dashboard' %}active{% endif %}"
+                    <a class="nav-link {% if page == 'student_dashboard' %}active{% endif %}"
 
                         href="{% url 'student_app:student_dashboard' %}" title="My Dashboard">
 
@@ -408,7 +255,7 @@
 
                 <li class="nav-item">
 
-                    <a class="nav-link {% if request.resolver_match.url_name == 'student_gate_pass' or request.resolver_match.url_name == 'view_active_pass' %}active{% endif %}"
+                    <a class="nav-link {% if page == 'student_gate_pass' or page == 'view_active_pass' %}active{% endif %}"
 
                         href="{% url 'student_app:student_gate_pass' %}" title="Gate Pass">
 
@@ -440,7 +287,7 @@
 
                 <li class="nav-item">
 
-                    <a class="nav-link" href="{% url 'student_app:student_profile' %}" title="My Profile">
+                    <a class="nav-link {% if page == 'student_profile' %}active{% endif %}" href="{% url 'student_app:student_profile' %}" title="My Profile">
 
                         <span class="material-symbols-outlined">person</span>
 
@@ -452,7 +299,7 @@
 
                 <li class="nav-item">
 
-                    <a class="nav-link" href="{% url 'student_app:change_password' %}" title="Change Password">
+                    <a class="nav-link {% if page == 'change_password' %}active{% endif %}" href="{% url 'student_app:change_password' %}" title="Change Password">
 
                         <span class="material-symbols-outlined">lock</span>
 
@@ -482,7 +329,7 @@
 
                 <li class="nav-item">
 
-                    <a class="nav-link" href="{% url 'student_app:student_leave_details' %}" title="My Leave Requests">
+                    <a class="nav-link {% if page == 'student_leave_details' %}active{% endif %}" href="{% url 'student_app:student_leave_details' %}" title="My Leave Requests">
 
                         <span class="material-symbols-outlined">event_note</span>
 
@@ -500,7 +347,7 @@
 
                 <li class="nav-item">
 
-                    <a class="nav-link" href="{% url 'student_app:food_schedule' %}" title="Food Schedule">
+                    <a class="nav-link {% if page == 'food_schedule' %}active{% endif %}" href="{% url 'student_app:food_schedule' %}" title="Food Schedule">
 
                         <span class="material-symbols-outlined">restaurant</span>
 
@@ -512,7 +359,8 @@
 
                 {% else %}
 
-                {% if visible_modules %}
+                {% with modules=visible_modules|sidebar_modules:is_superadmin %}
+                {% if modules %}
 
                 <li class="nav-section">
 
@@ -520,17 +368,17 @@
 
                 </li>
 
-                {% for module in visible_modules %}
+                {% for module in modules %}
 
                 {% if module.url_name == 'room_base' or module.url_name == 'room_manage' or module.code == 'room' %}
 
                 <li class="nav-item">
 
-                    <a class="nav-link nav-link-collapse {% if not '/room' in request.path %}collapsed{% endif %} {% if '/room' in request.path %}active{% endif %}"
+                    <a class="nav-link nav-link-collapse {% if '/room/' not in request.path %}collapsed{% endif %} {% if '/room/' in request.path %}active{% endif %}"
 
                         data-bs-toggle="collapse" href="#roomBedsCollapse" role="button"
 
-                        aria-expanded="{% if '/room' in request.path %}true{% else %}false{% endif %}"
+                        aria-expanded="{% if '/room/' in request.path %}true{% else %}false{% endif %}"
 
                         aria-controls="roomBedsCollapse" title="Rooms & Beds">
 
@@ -542,13 +390,13 @@
 
                     </a>
 
-                    <div class="collapse {% if '/room' in request.path %}show{% endif %}" id="roomBedsCollapse">
+                    <div class="collapse {% if '/room/' in request.path %}show{% endif %}" id="roomBedsCollapse">
 
                         <ul class="collapse-submenu-list">
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'room_base' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'room_base' %}active{% endif %}"
 
                                     href="{% url 'room_base' %}" title="Overview">
 
@@ -562,7 +410,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'room_manage' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'room_manage' %}active{% endif %}"
 
                                     href="{% url 'room_manage' %}" title="Room Management">
 
@@ -576,7 +424,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'room_allocate' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'room_allocate' %}active{% endif %}"
 
                                     href="{% url 'room_allocate' %}" title="Allocate">
 
@@ -590,7 +438,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'room_auto_allocate' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'room_auto_allocate' %}active{% endif %}"
 
                                     href="{% url 'room_auto_allocate' %}" title="Auto Allocate">
 
@@ -604,7 +452,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'create_room' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'create_room' %}active{% endif %}"
 
                                     href="{% url 'create_room' %}" title="New Room">
 
@@ -618,7 +466,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'building_list' or 'buildings' in request.path %}active{% endif %}"
+                                <a class="nav-link {% if page == 'building_list' or 'buildings' in request.path %}active{% endif %}"
 
                                     href="{% url 'building_list' %}" title="Buildings">
 
@@ -632,7 +480,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'student_details_list' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'student_details_list' %}active{% endif %}"
 
                                     href="{% url 'student_details_list' %}" title="Residents">
 
@@ -654,11 +502,11 @@
 
                 <li class="nav-item">
 
-                    <a class="nav-link nav-link-collapse {% if not 'fee' in request.path %}collapsed{% endif %} {% if 'fee' in request.path %}active{% endif %}"
+                    <a class="nav-link nav-link-collapse {% if page|slice:':4' != 'fee_' %}collapsed{% endif %} {% if page|slice:':4' == 'fee_' %}active{% endif %}"
 
                         data-bs-toggle="collapse" href="#feeManagementCollapse" role="button"
 
-                        aria-expanded="{% if 'fee' in request.path %}true{% else %}false{% endif %}"
+                        aria-expanded="{% if page|slice:':4' == 'fee_' %}true{% else %}false{% endif %}"
 
                         aria-controls="feeManagementCollapse" title="Fee Manager">
 
@@ -670,13 +518,13 @@
 
                     </a>
 
-                    <div class="collapse {% if 'fee' in request.path %}show{% endif %}" id="feeManagementCollapse">
+                    <div class="collapse {% if page|slice:':4' == 'fee_' %}show{% endif %}" id="feeManagementCollapse">
 
                         <ul class="collapse-submenu-list">
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'fee_manager' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'fee_manager' %}active{% endif %}"
 
                                     href="{% safe_url 'fee_manager' %}" title="Fee Overview">
 
@@ -690,7 +538,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'fee_transactions' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'fee_transactions' %}active{% endif %}"
 
                                     href="{% safe_url 'fee_transactions' %}" title="Transaction History">
 
@@ -704,7 +552,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'fee_installments' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'fee_installments' %}active{% endif %}"
 
                                     href="{% safe_url 'fee_installments' %}" title="Set Installment Date">
 
@@ -718,7 +566,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'fee_penalties' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'fee_penalties' %}active{% endif %}"
 
                                     href="{% safe_url 'fee_penalties' %}" title="Manage Penalty">
 
@@ -740,17 +588,17 @@
 
                 <li class="nav-item">
 
-                    <a class="nav-link nav-link-collapse {% if not '/leave' in request.path %}collapsed{% endif %} {% if '/leave' in request.path %}active{% endif %}"
+                    <a class="nav-link nav-link-collapse {% if '/leave/' not in request.path %}collapsed{% endif %} {% if '/leave/' in request.path %}active{% endif %}"
 
                         data-bs-toggle="collapse" href="#leaveManagementCollapse" role="button"
 
-                        aria-expanded="{% if '/leave' in request.path %}true{% else %}false{% endif %}"
+                        aria-expanded="{% if '/leave/' in request.path %}true{% else %}false{% endif %}"
 
                         aria-controls="leaveManagementCollapse" title="Leave Management">
 
                         <i class="bi bi-calendar-event opacity-75 me-2"></i>
 
-                        <span class="sidebar-label">Leave Manage</span>
+                        <span class="sidebar-label">Leave Requests</span>
 
                         {% if pending_leave_count > 0 %}
 
@@ -762,13 +610,13 @@
 
                     </a>
 
-                    <div class="collapse {% if '/leave' in request.path %}show{% endif %}" id="leaveManagementCollapse">
+                    <div class="collapse {% if '/leave/' in request.path %}show{% endif %}" id="leaveManagementCollapse">
 
                         <ul class="collapse-submenu-list">
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'pending_leave' or request.resolver_match.url_name == 'leave_base' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'pending_leave' or page == 'leave_base' %}active{% endif %}"
 
                                     href="{% url 'pending_leave' %}" title="Pending Requests">
 
@@ -788,7 +636,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'leave_record' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'leave_record' %}active{% endif %}"
 
                                     href="{% url 'leave_record' %}" title="Leave Records">
 
@@ -802,7 +650,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'add_leave' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'add_leave' %}active{% endif %}"
 
                                     href="{% url 'add_leave' %}" title="Add Leave">
 
@@ -816,7 +664,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'gate_pass_management' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'gate_pass_management' %}active{% endif %}"
 
                                     href="{% url 'gate_pass_management' %}" title="Gate Passes">
 
@@ -830,7 +678,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'leave_reports' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'leave_reports' %}active{% endif %}"
 
                                     href="{% url 'leave_reports' %}" title="Leave Reports">
 
@@ -844,7 +692,7 @@
 
                             <li class="nav-item">
 
-                                <a class="nav-link {% if request.resolver_match.url_name == 'security_dashboard' %}active{% endif %}"
+                                <a class="nav-link {% if page == 'security_dashboard' %}active{% endif %}"
 
                                     href="{% url 'security_dashboard' %}" title="Security Gate">
 
@@ -866,9 +714,9 @@
 
                 <li class="nav-item">
 
-                    <a class="nav-link {% if request.resolver_match.url_name == module.url_name or request.resolver_match.view_name == module.url_name or module.code in request.path %}active{% endif %}"
+                    <a class="nav-link {% if page == module.url_name or request.resolver_match.view_name == module.url_name %}active{% endif %}"
 
-                        href="{% safe_url module.url_name %}" title="{{ module.menu_label }}">
+                        href="{% safe_url module.url_name %}" title="{{ module.menu_label|default:module.name }}">
 
                         {% if "bi-" in module.icon %}
 
@@ -876,11 +724,11 @@
 
                         {% else %}
 
-                        <span class="material-symbols-outlined me-2">{{ module.icon }}</span>
+                        <span class="material-symbols-outlined me-2">{{ module.icon|default:"apps" }}</span>
 
                         {% endif %}
 
-                        <span class="sidebar-label">{{ module.menu_label }}</span>
+                        <span class="sidebar-label">{{ module.menu_label|default:module.name }}</span>
 
                     </a>
 
@@ -891,6 +739,7 @@
                 {% endfor %}
 
                 {% endif %}
+                {% endwith %}
 
                 {% endif %}
 
@@ -900,7 +749,7 @@
 
 
 
-        <!-- Pinned Bottom Role/User Profile Card (54px Height) -->
+        <!-- Pinned user profile -->
 
         <div class="user-role-card">
 
@@ -928,7 +777,7 @@
 
             </div>
 
-            <div class="d-flex flex-column ms-2 sidebar-label" style="overflow: hidden; min-width: 0; flex: 1 1 0;">
+            <div class="d-flex flex-column sidebar-label" style="overflow: hidden; min-width: 0; flex: 1 1 0;">
 
                 <span class="user-name-text text-truncate" style="display: block;">{{ request.user.username }}</span>
 
@@ -938,21 +787,15 @@
 
                 {% else %}
 
-                <span class="user-role-text text-truncate" style="display: block;">{{ user.profile.role.name|default:"No
-
-                    Role" }}</span>
+                <span class="user-role-text text-truncate" style="display: block;">{{ user.profile.role.name|default:"No Role" }}</span>
 
                 {% endif %}
 
             </div>
 
-            <a href="#" onclick="event.preventDefault(); document.getElementById('autoLogoutForm').submit();"
-
-                class="ms-auto btn p-0 quick-logout-btn sidebar-label" title="Logout">
-
-                <span class="material-symbols-outlined" style="font-size: 18px;">logout</span>
-
-            </a>
+            <button type="submit" form="autoLogoutForm" class="btn p-0 quick-logout-btn sidebar-label" title="Log out" aria-label="Log out">
+                <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+            </button>
 
         </div>
 
@@ -962,4 +805,5 @@
 
 </div>
 
+{% endwith %}
 {% endblock %}

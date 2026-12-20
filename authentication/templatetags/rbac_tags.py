@@ -108,3 +108,34 @@ def safe_url(url_name, *args, **kwargs):
         return '#'
 
 
+@register.filter
+def sidebar_modules(modules, is_superadmin):
+    """Only filter navigation entries. Keep the permission list intact."""
+    seen = {'user_management', 'role_list', 'system_settings_view', 'superadmin_dashboard'} if is_superadmin else set()
+    groups = {'room': 'room_base', 'leave': 'leave_base', 'fee_manager': 'fee_manager'}
+    links = []
+    for module in modules or ():
+        name = groups.get(module.code, module.url_name)
+        if name in seen or safe_url(name) == '#':
+            continue
+        seen.add(name)
+        links.append(module)
+    return links
+
+
+@register.filter
+def sidebar_page(name):
+    """Highlight the owning menu item on detail and edit pages."""
+    if name in {'student_create', 'create_student', 'update_student', 'view_student', 'delete_student'}:
+        return 'student_list'
+    if name in {'edit_room', 'delete_room'}:
+        return 'room_manage'
+    for prefix, index in (
+        ('role_', 'role_list'), ('user_', 'user_management'),
+        ('staff_', 'staff_list'), ('duty_', 'duty_list'), ('complaint_', 'complaint_list'),
+    ):
+        if name and name.startswith(prefix):
+            return index
+    return name
+
+

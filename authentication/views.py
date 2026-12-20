@@ -2030,8 +2030,8 @@ class SystemSettingsForm(forms.ModelForm):
         widgets = {
             'system_name': forms.TextInput(attrs={'class': 'form-control'}),
             'organization_name': forms.TextInput(attrs={'class': 'form-control'}),
-            'logo': forms.ClearableFileInput(attrs={'class': 'form-control'}),
-            'favicon': forms.ClearableFileInput(attrs={'class': 'form-control'}),
+            'logo': forms.FileInput(attrs={'class': 'visually-hidden'}),
+            'favicon': forms.FileInput(attrs={'class': 'visually-hidden'}),
             'theme_color': forms.TextInput(attrs={'class': 'form-control', 'type': 'color'}),
             'dark_mode_default': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'show_theme_toggle': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
@@ -2074,6 +2074,15 @@ class SystemSettingsForm(forms.ModelForm):
     def clean(self):
         cleaned_data = super().clean()
         for field_name, field in self.fields.items():
+            if isinstance(field, forms.FileField):
+                # Uploaded files are in self.files. Django already keeps the initial
+                # file when no replacement was submitted.
+                if self.data.get(f'{field_name}-clear') == 'on':
+                    if field_name in self.files:
+                        self.add_error(field_name, 'Choose a replacement or remove the current image.')
+                    else:
+                        cleaned_data[field_name] = False
+                continue
             if isinstance(field, forms.BooleanField):
                 if field_name in self.data:
                     val = self.data.get(field_name)
@@ -2167,41 +2176,12 @@ def system_settings_view(request):
 
 
 
-            # Process logo upload or clear
-
-            if 'logo' in request.FILES:
-
-                b64_logo = file_to_base64(request.FILES['logo'])
-
-                if b64_logo:
-
-                    obj.logo_data = b64_logo
-
-            elif request.POST.get('logo-clear') == 'on':
-
-                obj.logo_data = None
-
-                obj.logo = None
-
-
-
-            # Process favicon upload or clear
-
-            if 'favicon' in request.FILES:
-
-                b64_fav = file_to_base64(request.FILES['favicon'])
-
-                if b64_fav:
-
-                    obj.favicon_data = b64_fav
-
-            elif request.POST.get('favicon-clear') == 'on':
-
-                obj.favicon_data = None
-
-                obj.favicon = None
-
-
+            # Keep the persistent copy in sync with the validated image field.
+            for name in ('logo', 'favicon'):
+                if form.cleaned_data.get(name) is False:
+                    setattr(obj, f'{name}_data', None)
+                elif name in request.FILES:
+                    setattr(obj, f'{name}_data', file_to_base64(form.cleaned_data[name]))
 
             prev_maintenance = settings.maintenance_mode
             if obj.maintenance_mode and not prev_maintenance:
@@ -2238,6 +2218,9 @@ def system_settings_view(request):
 
             return redirect('system_settings_view')
 
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({'status': 'error', 'errors': form.errors.get_json_data()}, status=400)
+
     else:
 
         # Convert any file-based logo/favicon to base64 for persistent serverless storage.
@@ -2256,7 +2239,12 @@ def system_settings_view(request):
         action__in=['maintenance_enabled', 'maintenance_disabled', 'maintenance_auto_recovered', 'health_check_failed']
     ).order_by('-timestamp')[:8]
 
+    active_tab = request.GET.get('tab')
+    if active_tab not in ('theme', 'regional', 'security', 'access', 'operations'):
+        active_tab = 'branding'
+
     return render(request, 'authentication/system_settings.html', {
+        'active_tab': active_tab,
         'form': form,
         'settings': settings,
         'health_summary': health_summary,

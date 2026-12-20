@@ -1,5 +1,5 @@
 from django.utils import timezone
-from django.test import TestCase, RequestFactory
+from django.test import TestCase, RequestFactory, override_settings
 
 from django.contrib.auth.models import User, AnonymousUser
 
@@ -349,9 +349,17 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 
 
 
+@override_settings(STORAGES={
+    'default': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+})
 class DynamicBrandingTests(TestCase):
 
     def setUp(self):
+        from django.core.cache import cache
+
+        cache.delete('global_system_settings_cache')
+        self.addCleanup(cache.delete, 'global_system_settings_cache')
 
         self.superadmin = User.objects.create_superuser(username='branding_admin', password='password')
 
@@ -360,6 +368,49 @@ class DynamicBrandingTests(TestCase):
         UserProfile.objects.create(user=self.superadmin, role=self.role)
 
 
+
+    def test_branding_form_hides_paths_and_clears_only_the_selected_asset(self):
+        self.client.force_login(self.superadmin)
+        settings = SystemSettings.get_settings()
+        settings.logo = 'system_logos/old.jpg'
+        settings.logo_data = 'data:image/jpeg;base64,YQ=='
+        settings.favicon_data = 'data:image/png;base64,Yg=='
+        settings.show_theme_toggle = True
+        settings.save()
+        url = reverse('system_settings_view') + '?tab=branding'
+
+        page = self.client.get(url)
+        self.assertContains(page, 'id="brand-preview"')
+        self.assertNotContains(page, 'system_logos/old.jpg')
+        self.assertContains(page, 'name="favicon-clear"')
+        response = self.client.post(url, {
+            'system_name': 'New name', 'logo-clear': 'off', 'favicon-clear': 'on',
+        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(response.json()['status'], 'success')
+        settings.refresh_from_db()
+        self.assertEqual(settings.system_name, 'New name')
+        self.assertEqual(settings.logo.name, 'system_logos/old.jpg')
+        self.assertEqual(settings.logo_url, 'data:image/jpeg;base64,YQ==')
+        self.assertIsNone(settings.favicon_url)
+        self.assertTrue(settings.show_theme_toggle)
+
+        self.client.post(url, {'logo-clear': 'on'})
+        settings.refresh_from_db()
+        self.assertFalse(settings.logo)
+        self.assertIsNone(settings.logo_data)
+
+    def test_invalid_image_returns_field_error_without_saving_other_changes(self):
+        self.client.force_login(self.superadmin)
+        settings = SystemSettings.get_settings()
+        original_name = settings.system_name
+        response = self.client.post(reverse('system_settings_view'), {
+            'system_name': 'Unsaved',
+            'logo': SimpleUploadedFile('bad.png', b'broken', content_type='image/png'),
+        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()['errors']['logo'][0]['code'], 'invalid_image')
+        settings.refresh_from_db()
+        self.assertEqual(settings.system_name, original_name)
 
     def test_dynamic_branding_reflection(self):
 
@@ -370,6 +421,8 @@ class DynamicBrandingTests(TestCase):
         settings.system_name = 'Horizon Living'
 
         settings.organization_name = 'Horizon Group'
+        settings.logo = 'system_logos/old.png'
+        settings.favicon = 'system_favicons/old.png'
 
         settings.save()
 
@@ -468,6 +521,8 @@ class DynamicBrandingTests(TestCase):
         updated_settings = SystemSettings.get_settings()
 
         self.assertEqual(updated_settings.system_name, 'Starlight Residency')
+        self.assertEqual(updated_settings.logo.name, 'system_logos/test_logo.png')
+        self.assertEqual(updated_settings.favicon.name, 'system_favicons/test_fav.png')
 
         self.assertIsNotNone(updated_settings.logo_url)
 

@@ -10,16 +10,8 @@
 
 {% block content %}
 
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-
-
+<link rel="stylesheet" href="{% static 'css/system_settings.css' %}">
 <style>
-
-    body { font-family: 'Outfit', sans-serif; }
-
-    
-
     .glass-card {
 
         border-radius: 1rem;
@@ -126,18 +118,6 @@
 
 
 
-    /* Dark Mode file field override */
-
-    html[data-theme="dark"] .img-thumbnail {
-
-        background-color: rgba(255, 255, 255, 0.05);
-
-        border-color: rgba(255, 255, 255, 0.1);
-
-    }
-
-
-
     /* Info card specific styling */
 
     html[data-theme="dark"] .alert-info {
@@ -162,7 +142,7 @@
 
         }
 
-        .container-fluid {
+        .settings-page {
 
             padding-left: 0.5rem !important;
 
@@ -170,25 +150,18 @@
 
         }
 
-        .btn-primary {
+        .settings-page .btn-primary {
 
             width: 100%;
 
         }
 
-        .img-thumbnail {
-
-            max-height: 40px !important;
-
-        }
-
     }
-
 </style>
 
 
 
-<div class="container-fluid py-2 px-3 animate__animated animate__fadeIn">
+<div class="container-fluid settings-page py-2 px-3 animate__animated animate__fadeIn">
 
     
 
@@ -200,7 +173,7 @@
 
             <h3 class="fw-bold mb-0" style="letter-spacing: -0.025em; font-size: 1.5rem; color: var(--text-main);">Global System Configuration</h3>
 
-            <p class="text-muted small mb-0" style="font-size: 0.78rem;">System defaults, white-label options, branding, regional formats and licenses (Super Admin only)</p>
+            <p class="text-muted small mb-0 mt-1">{% if active_tab == 'branding' %}Update your portal names and images.{% else %}Manage defaults, access and system preferences across your hostel portals.{% endif %}</p>
 
         </div>
 
@@ -212,7 +185,7 @@
 
         <!-- Configuration Form Card -->
 
-        <div class="col-lg-8">
+        <div class="col-xl-8">
 
             <div class="glass-card p-3">
 
@@ -225,104 +198,28 @@
                         <div class="tab-content" id="settings-tabs-content">
 
                             <!-- Branding Pane -->
-
-                            <div class="tab-pane fade {% if not request.GET.tab or request.GET.tab == 'branding' %}show active{% endif %}" id="tab-branding" role="tabpanel">
-
-                                <form class="settings-section-form" enctype="multipart/form-data">
-
+                            <div class="tab-pane fade {% if active_tab == 'branding' %}show active{% endif %}" id="tab-branding" role="tabpanel">
+                                <form class="settings-section-form" id="settings-branding" method="post" enctype="multipart/form-data">
                                     {% csrf_token %}
-
-                                    <h6 class="section-header mb-3"><i class="bi bi-shield-lock me-2 text-primary"></i>Identity & Branding</h6>
-
-                                    <div class="row g-2.5 mb-3">
-
-                                        <div class="col-md-6">
-
-                                            <label class="form-label">System Name</label>
-
+                                    <h2 class="brand-heading"><i class="bi bi-building" aria-hidden="true"></i>Identity &amp; Branding</h2>
+                                    <div class="brand-grid">
+                                        <div>
+                                            <label class="brand-label" for="{{ form.system_name.id_for_label }}">System name</label>
                                             {{ form.system_name }}
-
                                         </div>
-
-                                        <div class="col-md-6">
-
-                                            <label class="form-label">Organization Name</label>
-
+                                        <div>
+                                            <label class="brand-label" for="{{ form.organization_name.id_for_label }}">Organization name</label>
                                             {{ form.organization_name }}
-
                                         </div>
-
-                                        <div class="col-md-6">
-
-                                            <label class="form-label">System Logo</label>
-
-                                            {{ form.logo }}
-
-                                            {% if settings.logo_url %}
-
-                                            <div class="mt-2 d-flex align-items-center gap-2">
-
-                                                <img src="{{ settings.logo_url }}" alt="Logo" class="img-thumbnail" style="max-height: 45px; max-width: 120px; object-fit: contain;">
-
-                                                <span class="text-muted small">Current Logo</span>
-
-                                            </div>
-
-                                            {% elif settings.logo %}
-
-                                            <div class="alert alert-warning py-1 px-2 mt-2 mb-0 small d-flex align-items-center gap-1">
-
-                                                <i class="bi bi-exclamation-triangle-fill"></i>
-
-                                                Previous logo is no longer accessible (serverless storage cleared). Please re-upload.
-
-                                            </div>
-
-                                            {% endif %}
-
-                                        </div>
-
-                                        <div class="col-md-6">
-
-                                            <label class="form-label">Favicon Icon (ICO/PNG)</label>
-
-                                            {{ form.favicon }}
-
-                                            {% if settings.favicon_url %}
-
-                                            <div class="mt-2 d-flex align-items-center gap-2">
-
-                                                <img src="{{ settings.favicon_url }}" alt="Favicon" class="img-thumbnail" style="max-height: 30px; max-width: 30px; object-fit: contain;">
-
-                                                <span class="text-muted small">Current Favicon</span>
-
-                                            </div>
-
-                                            {% elif settings.favicon %}
-
-                                            <div class="alert alert-warning py-1 px-2 mt-2 mb-0 small d-flex align-items-center gap-1">
-
-                                                <i class="bi bi-exclamation-triangle-fill"></i>
-
-                                                Previous favicon is no longer accessible (serverless storage cleared). Please re-upload.
-
-                                            </div>
-
-                                            {% endif %}
-
-                                        </div>
-
+                                        {% include "authentication/_branding_image.html" with field=form.logo title="System logo" stored=settings.logo current=settings.logo_url hint="Use a wide PNG or JPG for sign-in." only %}
+                                        {% include "authentication/_branding_image.html" with field=form.favicon title="Favicon" stored=settings.favicon current=settings.favicon_url hint="Use a square PNG or ICO for tabs." only %}
                                     </div>
-
                                 </form>
-
                             </div>
 
-
-
-                                                        <!-- Theme Pane -->
-                            <div class="tab-pane fade {% if request.GET.tab == 'theme' %}show active{% endif %}" id="tab-theme" role="tabpanel">
-                                <form class="settings-section-form">
+                            <!-- Theme Pane -->
+                            <div class="tab-pane fade {% if active_tab == 'theme' %}show active{% endif %}" id="tab-theme" role="tabpanel">
+                                <form class="settings-section-form" id="settings-theme" method="post">
                                     {% csrf_token %}
                                     <h6 class="section-header mb-3"><i class="bi bi-palette me-2 text-primary"></i>Theme & Styling</h6>
                                     <div class="row g-2.5 mb-3">
@@ -332,12 +229,14 @@
                                         </div>
                                         <div class="col-md-4 d-flex align-items-center mt-3 mt-md-4">
                                             <div class="form-check form-switch ps-5">
+                                                <input type="hidden" name="dark_mode_default" value="off">
                                                 {{ form.dark_mode_default }}
                                                 <label class="form-check-label fw-bold text-secondary" style="font-size:0.8rem;">Enforce Dark Mode as Default</label>
                                             </div>
                                         </div>
                                         <div class="col-md-4 d-flex align-items-center mt-3 mt-md-4">
                                             <div class="form-check form-switch ps-5">
+                                                <input type="hidden" name="show_theme_toggle" value="off">
                                                 {{ form.show_theme_toggle }}
                                                 <label class="form-check-label fw-bold text-secondary" style="font-size:0.8rem;">Show Dark/Light Mode Switcher</label>
                                             </div>
@@ -349,8 +248,8 @@
 
 
                                                         <!-- Regional Pane -->
-                            <div class="tab-pane fade {% if request.GET.tab == 'regional' %}show active{% endif %}" id="tab-regional" role="tabpanel">
-                                <form class="settings-section-form">
+                            <div class="tab-pane fade {% if active_tab == 'regional' %}show active{% endif %}" id="tab-regional" role="tabpanel">
+                                <form class="settings-section-form" id="settings-regional" method="post">
                                     {% csrf_token %}
                                     <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
                                         <h6 class="section-header mb-0"><i class="bi bi-globe me-2 text-primary"></i>Regional Defaults</h6>
@@ -408,8 +307,8 @@
 
 
                                                         <!-- Security Pane -->
-                            <div class="tab-pane fade {% if request.GET.tab == 'security' %}show active{% endif %}" id="tab-security" role="tabpanel">
-                                <form class="settings-section-form">
+                            <div class="tab-pane fade {% if active_tab == 'security' %}show active{% endif %}" id="tab-security" role="tabpanel">
+                                <form class="settings-section-form" id="settings-security" method="post">
                                     {% csrf_token %}
                                     <h6 class="section-header mb-3"><i class="bi bi-shield-check me-2 text-primary"></i>Security & Session Settings</h6>
                                     <div class="row g-2.5 mb-3">
@@ -430,8 +329,8 @@
 
 
                                                         <!-- Access Pane -->
-                            <div class="tab-pane fade {% if request.GET.tab == 'access' %}show active{% endif %}" id="tab-access" role="tabpanel">
-                                <form class="settings-section-form">
+                            <div class="tab-pane fade {% if active_tab == 'access' %}show active{% endif %}" id="tab-access" role="tabpanel">
+                                <form class="settings-section-form" id="settings-access" method="post">
                                     {% csrf_token %}
                                     <h6 class="section-header mb-3"><i class="bi bi-shield-slash me-2 text-primary"></i>Access Control Settings</h6>
                                     <div class="row g-2.5 mb-3">
@@ -452,8 +351,8 @@
 
 
                                                         <!-- Operations Pane -->
-                            <div class="tab-pane fade {% if request.GET.tab == 'operations' %}show active{% endif %}" id="tab-operations" role="tabpanel">
-                                <form class="settings-section-form">
+                            <div class="tab-pane fade {% if active_tab == 'operations' %}show active{% endif %}" id="tab-operations" role="tabpanel">
+                                <form class="settings-section-form" id="settings-operations" method="post">
                                     {% csrf_token %}
                                     <h6 class="section-header mb-3"><i class="bi bi-cpu me-2 text-primary"></i>System Control & Version</h6>
 
@@ -474,12 +373,14 @@
                                         </div>
                                         <div class="col-md-4 d-flex align-items-center mt-3 mt-md-4">
                                             <div class="form-check form-switch ps-4">
+                                                <input type="hidden" name="maintenance_mode" value="off">
                                                 {{ form.maintenance_mode }}
                                                 <label class="form-check-label fw-bold text-danger" style="font-size:0.8rem;">Enable Maintenance Mode</label>
                                             </div>
                                         </div>
                                         <div class="col-md-4 d-flex align-items-center mt-3 mt-md-4">
                                             <div class="form-check form-switch ps-4">
+                                                <input type="hidden" name="auto_recovery_enabled" value="off">
                                                 {{ form.auto_recovery_enabled }}
                                                 <label class="form-check-label fw-bold text-success" style="font-size:0.8rem;">Auto-Recovery On Health Pass</label>
                                             </div>
@@ -644,6 +545,7 @@
 
                                             <div class="form-check form-switch ps-5">
 
+                                                <input type="hidden" name="enable_audit_logs" value="off">
                                                 {{ form.enable_audit_logs }}
 
                                                 <label class="form-check-label fw-bold text-secondary" style="font-size:0.8rem;">Enable System Audit Logging</label>
@@ -662,16 +564,14 @@
 
 
 
-                        <!-- Single Global Submit Button at the bottom of the card -->
-
+                        <div id="settings-errors" class="alert alert-danger small mt-3 mb-0" role="alert" tabindex="-1" {% if not form.errors %}hidden{% endif %}>
+                            {% for field in form %}{% for error in field.errors %}<div>{{ field.label }} — {{ error }}</div>{% endfor %}{% endfor %}
+                            {{ form.non_field_errors }}
+                        </div>
                         <div class="text-end pt-3 border-top border-secondary border-opacity-10 mt-3">
-
-                            <button type="button" id="save-all-settings-btn" class="btn btn-primary px-4 border-0 theme-primary-grad py-2 fw-semibold" style="border-radius:6px; font-size: 0.9rem;">
-
-                                <i class="bi bi-save me-1"></i>Commit & Apply Settings
-
+                            <button type="submit" id="save-all-settings-btn" form="settings-{{ active_tab }}" class="btn btn-primary px-4 border-0 theme-primary-grad py-2 fw-semibold">
+                                <i class="bi bi-check2 me-1" aria-hidden="true"></i>Save changes
                             </button>
-
                         </div>
 
                     </div>
@@ -686,7 +586,30 @@
 
         <!-- Sidebar Info -->
 
-        <div class="col-lg-4">
+        <div class="col-xl-4">
+            {% if active_tab == 'branding' %}
+            <div class="glass-card p-3 mb-3" id="brand-preview">
+                <h2 class="brand-heading"><i class="bi bi-eye" aria-hidden="true"></i>Live preview</h2>
+                <div class="brand-browser">
+                    <div class="brand-tabbar">
+                        <span class="brand-dots" aria-hidden="true"></span>
+                        <div class="brand-tab">
+                            <img width="16" height="16" alt="" hidden>
+                            <i class="bi bi-globe2" aria-hidden="true"></i>
+                            <span class="text-truncate" data-brand-name></span>
+                            <i class="bi bi-x ms-auto" aria-hidden="true"></i>
+                        </div>
+                    </div>
+                    <div class="brand-preview-body">
+                        <img class="brand-logo" alt="" hidden>
+                        <i class="bi bi-building fs-2" aria-hidden="true"></i>
+                        <div class="fw-bold mt-2" data-brand-name></div>
+                        <div class="brand-hint" data-brand-org></div>
+                    </div>
+                </div>
+                <p class="brand-hint mt-3 mb-0">Save changes to update the sign-in page, sidebar and browser tabs for all users.</p>
+            </div>
+            {% else %}
 
             <div class="glass-card p-3 mb-3">
 
@@ -704,6 +627,7 @@
 
 
 
+            {% endif %}
             {% if settings.license_expiry %}
 
             <div class="glass-card p-3 text-center">
@@ -830,7 +754,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    const darkToggle = document.querySelector('input[name="dark_mode_default"]') || document.getElementById('id_dark_mode_default');
+    const darkToggle = document.getElementById('id_dark_mode_default');
     if (darkToggle) {
         darkToggle.addEventListener('change', function(e) {
             if (typeof window.applyThemeMode === 'function') {
@@ -839,112 +763,8 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    const saveBtn = document.getElementById('save-all-settings-btn');
-    if (!saveBtn) return;
-
-
-
-    saveBtn.addEventListener('click', function(e) {
-
-        e.preventDefault();
-
-        saveBtn.disabled = true;
-
-        saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Saving...';
-
-
-
-        const data = new FormData();
-
-        
-
-        // Append CSRF token
-
-        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
-
-        if (csrfToken) {
-
-            data.append('csrfmiddlewaretoken', csrfToken);
-
-        }
-
-
-
-        // Loop over each form and add all its variables.
-
-        document.querySelectorAll('.settings-section-form').forEach(form => {
-
-            const tempFd = new FormData(form);
-
-            for (let [key, val] of tempFd.entries()) {
-
-                if (key === 'csrfmiddlewaretoken') continue;
-
-                if (val instanceof File && val.size === 0) continue;
-
-                data.append(key, val);
-
-            }
-
-        });
-
-        // Ensure all checkboxes are explicitly submitted as on or off
-        document.querySelectorAll('.settings-section-form input[type="checkbox"]').forEach(cb => {
-            if (cb.name) {
-                data.set(cb.name, cb.checked ? 'on' : 'off');
-            }
-        });
-
-
-
-        // Make AJAX request to same path (POST).
-
-        fetch(window.location.href, {
-
-            method: 'POST',
-
-            body: data,
-
-            headers: {
-
-                'X-Requested-With': 'XMLHttpRequest'
-
-            }
-
-        })
-
-        .then(response => {
-
-            const activeTabEl = document.querySelector('.tab-pane.active');
-
-            const activeTabId = activeTabEl ? activeTabEl.id.replace('tab-', '') : 'branding';
-
-            // Sync client theme preference on save
-            const darkToggleEl = document.querySelector('input[name="dark_mode_default"]') || document.getElementById('id_dark_mode_default');
-            if (darkToggleEl) {
-                localStorage.setItem('hms_theme', darkToggleEl.checked ? 'dark' : 'light');
-            }
-            window.location.href = window.location.pathname + '?tab=' + activeTabId;
-
-        })
-
-        .catch(err => {
-
-            console.error('Error saving settings:', err);
-
-            alert('Failed to save settings.');
-
-            saveBtn.disabled = false;
-
-            saveBtn.innerHTML = '<i class="bi bi-save me-1"></i>Commit & Apply Settings';
-
-        });
-
-    });
-
 });
-
 </script>
-
+<script src="{% static 'javaScript/system_settings.js' %}"></script>
 {% endblock %}
 

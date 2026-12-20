@@ -1,0 +1,25 @@
+<div class="brand-asset" role="group" aria-labelledby="{{ field.auto_id }}-label" data-asset="{{ field.name }}">
+    <div class="brand-label" id="{{ field.auto_id }}-label">{{ title }}</div>
+    <div class="brand-image">
+        <img {% if current %}src="{{ current }}"{% else %}hidden{% endif %} alt="{{ title }}" class="brand-{{ field.name }}">
+        <span class="brand-empty" {% if current %}hidden{% endif %}>
+            <i class="bi bi-image" aria-hidden="true"></i>
+            {% if stored %}Image unavailable. Upload it again.{% else %}No image yet{% endif %}
+        </span>
+    </div>
+    <div class="brand-hint text-truncate" aria-live="polite">{{ hint }}</div>
+    <div class="brand-actions">
+        <label class="brand-pick" for="{{ field.id_for_label }}">
+            {{ field }}
+            <i class="bi bi-upload" aria-hidden="true"></i>
+            <span>{% if stored or current %}Replace{% else %}Upload{% endif %}</span>
+            <span class="visually-hidden">{{ title }}</span>
+        </label>
+        <input type="hidden" name="{{ field.html_name }}-clear" value="on" disabled>
+        <button class="brand-remove" type="button" {% if not stored and not current %}hidden{% endif %}>
+            <i class="bi bi-trash3" aria-hidden="true"></i>
+            <span>Remove</span>
+            <span class="visually-hidden">{{ title }}</span>
+        </button>
+    </div>
+</div>

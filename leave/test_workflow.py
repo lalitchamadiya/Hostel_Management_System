@@ -41,6 +41,30 @@ class LeaveWorkflowTests(TestCase):
     def scan(self, token):
         return self.client.post(reverse('scan_gate_pass', args=[token]))
 
+    def test_pass_animation_only_after_successful_approval_or_crossing(self):
+        leave = self.create_request()
+        queue = reverse('pending_leave')
+        response = self.client.post(queue, {'leave_id': leave.pk, 'action': 'approve'}, follow=True)
+        self.assertContains(response, 'data-stage="ISSUED"', count=1)
+        self.assertNotContains(self.client.get(queue), 'class="pass-success"')
+        duplicate = self.client.post(queue, {'leave_id': leave.pk, 'action': 'approve'}, follow=True)
+        self.assertNotContains(duplicate, 'class="pass-success"')
+
+        for stage in ('EXIT', 'ENTRY'):
+            token = leave.qr_passes.get(pass_type=stage).qr_token
+            review = self.client.get(reverse('scan_gate_pass', args=[token]))
+            self.assertNotContains(review, 'class="pass-success"')
+            result = self.scan(token)
+            self.assertContains(result, f'data-stage="{stage}"', count=1)
+            self.assertNotContains(self.scan(token), 'class="pass-success"')
+
+    def test_rejection_does_not_play_approval_animation(self):
+        leave = self.create_request()
+        response = self.client.post(reverse('pending_leave'), {
+            'leave_id': leave.pk, 'action': 'reject',
+        }, follow=True)
+        self.assertNotContains(response, 'class="pass-success"')
+
     def test_menu_and_staff_form_validate_and_keep_the_complete_request(self):
         for route in ('pending_leave', 'leave_record', 'gate_pass_management', 'add_leave',
                       'leave_reports', 'security_dashboard'):

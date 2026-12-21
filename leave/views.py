@@ -76,7 +76,9 @@ def list_page(request, section):
         except LeaveError as exc:
             messages.error(request, str(exc))
         else:
-            messages.success(request, message)
+            # Carry a successful decision through the redirect exactly once.
+            tag = {'approve': 'pass-issued', 'entered': 'pass-returned'}.get(action, '')
+            messages.success(request, message, extra_tags=tag)
         return redirect(request.get_full_path())
 
     status = request.GET.get('status')

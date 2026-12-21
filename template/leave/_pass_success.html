@@ -1,0 +1,27 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/pass_success.css' %}">
+<dialog class="pass-success" data-stage="{{ stage }}" aria-labelledby="pass-heading" aria-describedby="pass-detail">
+    <div class="pass-result">
+        <div class="pass-seal" aria-hidden="true">
+            <svg viewBox="0 0 160 160" fill="none">
+                <circle class="pass-orbit" cx="80" cy="80" r="72" pathLength="1"/>
+                <circle class="pass-disc" cx="80" cy="80" r="61"/>
+                <path class="pass-tick" d="M49 80l21 21 42-44" pathLength="1"/>
+            </svg>
+            <div class="pass-sparks">
+                {% for ray in '0123456789' %}<i style="--ray:{{ forloop.counter0 }}"></i>{% endfor %}
+            </div>
+        </div>
+        <div class="pass-copy">
+            <div class="pass-brand">{{ system_settings.system_name|default:"Hostel" }} &middot; Gate pass</div>
+            <h2 id="pass-heading">{% if stage == 'EXIT' %}Exit confirmed{% elif stage == 'ENTRY' %}Return confirmed{% else %}Pass approved{% endif %}</h2>
+            <p id="pass-detail">{% if student %}{{ student.name }}{% if student.roll %} &middot; {{ student.roll }}{% endif %}{% elif detail %}{{ detail }}{% else %}The student's leave is complete.{% endif %}</p>
+        </div>
+        <form method="dialog">
+            <button type="submit" autofocus>Continue
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+            </button>
+        </form>
+    </div>
+</dialog>
+<script src="{% static 'javaScript/pass_success.js' %}" defer></script>

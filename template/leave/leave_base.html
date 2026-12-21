@@ -6,5 +6,16 @@
 <div class="lv">
     {% block leave_content %}{% endblock %}
 </div>
+{% if success_msg and qr %}
+    {% include 'leave/_pass_success.html' with stage=qr.pass_type %}
+{% else %}
+    {% for notice in messages %}
+        {% if notice.extra_tags == 'pass-issued' %}
+            {% include 'leave/_pass_success.html' with stage='ISSUED' detail=notice %}
+        {% elif notice.extra_tags == 'pass-returned' %}
+            {% include 'leave/_pass_success.html' with stage='ENTRY' %}
+        {% endif %}
+    {% endfor %}
+{% endif %}
 <script src="{% static 'javaScript/leave.js' %}" defer></script>
 {% endblock %}

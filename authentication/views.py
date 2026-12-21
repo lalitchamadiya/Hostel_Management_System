@@ -21,6 +21,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group, User
 
 from django.core.paginator import Paginator
+from django.db import transaction
 
 from django.db.models import Q, Count
 
@@ -29,6 +30,7 @@ from django.http import JsonResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from django.utils import timezone
+from django.utils.html import format_html
 
 from django.views import View
 from django.core.cache import cache
@@ -39,6 +41,7 @@ from django.views.decorators.http import require_POST
 
 
 from .decorators import role_required, permission_required
+from .forms import RoleForm
 
 from .models import AuditLog, Module, Role, RolePermission, UserProfile, Hostel, PermissionElement, RoleElementPermission, PasswordResetOTP, get_or_create_student_role
 
@@ -703,297 +706,112 @@ class ResetPasswordWithOTPView(View):
 
 
 @login_required
-
 @role_required('Super Admin')
-
 def role_list(request):
-
-    roles = Role.objects.exclude(is_superadmin=True).annotate(assigned_count=Count('userprofile')).order_by('-created_at')
-
+    roles = (
+        Role.objects.exclude(is_superadmin=True)
+        .annotate(assigned_count=Count('userprofile'))
+        .order_by('-created_at', '-pk')
+    )
     return render(request, 'authentication/rbac/role_list.html', {'roles': roles})
 
 
-
-
-
 @login_required
-
 @role_required('Super Admin')
-
 def role_create(request):
-
-    modules = Module.objects.all()
-
-    elements = PermissionElement.objects.select_related('module').all()
-
-    if request.method == 'POST':
-
-        name = request.POST.get('name')
-
-        description = request.POST.get('description')
-
-        is_active = request.POST.get('is_active') == 'on'
-
-
-
-        role = Role.objects.create(name=name, description=description, is_active=is_active)
-
-
-
-        for module in modules:
-
-            RolePermission.objects.create(
-
-                role=role, module=module,
-
-                can_view=request.POST.get(f'view_{module.id}') == 'on',
-
-                can_add=request.POST.get(f'add_{module.id}') == 'on',
-
-                can_edit=request.POST.get(f'edit_{module.id}') == 'on',
-
-                can_delete=request.POST.get(f'delete_{module.id}') == 'on',
-
-                can_approve=request.POST.get(f'approve_{module.id}') == 'on',
-
-                can_reject=request.POST.get(f'reject_{module.id}') == 'on',
-
-                can_export=request.POST.get(f'export_{module.id}') == 'on',
-
-                can_print=request.POST.get(f'print_{module.id}') == 'on',
-
-                can_import=request.POST.get(f'import_{module.id}') == 'on',
-
-                can_hide=request.POST.get(f'hide_{module.id}') == 'on',
-
-                can_disable=request.POST.get(f'disable_{module.id}') == 'on',
-
-            )
-
-
-
-        for element in elements:
-
-            RoleElementPermission.objects.create(
-
-                role=role,
-
-                element=element,
-
-                is_enabled=request.POST.get(f'element_{element.id}') == 'on'
-
-            )
-
-
-
-        messages.success(request, f"Role '{name}' created successfully.")
-
-        return redirect('role_list')
-
-
-
-    return render(request, 'authentication/rbac/role_form.html', {
-
-        'modules': modules,
-
-        'role_perms': {},
-
-        'elements': elements,
-
-        'role_element_perms': set()
-
-    })
-
-
-
+    return _role_form(request)
 
 
 @login_required
-
 @role_required('Super Admin')
-
 def role_edit(request, pk):
-
     role = get_object_or_404(Role, pk=pk)
-
     if role.is_superadmin:
-
         messages.error(request, 'Super Admin role cannot be modified.')
-
         return redirect('role_list')
+    return _role_form(request, role)
 
-        
 
+ROLE_ACTIONS = (
+    'view', 'add', 'edit', 'delete', 'approve', 'reject',
+    'export', 'print', 'import', 'hide', 'disable',
+)
+
+
+def _role_form(request, role=None):
     modules = Module.objects.all()
-
-    elements = PermissionElement.objects.select_related('module').all()
-
-
-
-    if request.method == 'POST':
-
-        role.name = request.POST.get('name')
-
-        role.description = request.POST.get('description')
-
-        role.is_active = request.POST.get('is_active') == 'on'
-
-        role.save()
-
-
-
-        for module in modules:
-
-            perm, _ = RolePermission.objects.get_or_create(role=role, module=module)
-
-            perm.can_view = request.POST.get(f'view_{module.id}') == 'on'
-
-            perm.can_add = request.POST.get(f'add_{module.id}') == 'on'
-
-            perm.can_edit = request.POST.get(f'edit_{module.id}') == 'on'
-
-            perm.can_delete = request.POST.get(f'delete_{module.id}') == 'on'
-
-            perm.can_approve = request.POST.get(f'approve_{module.id}') == 'on'
-
-            perm.can_reject = request.POST.get(f'reject_{module.id}') == 'on'
-
-            perm.can_export = request.POST.get(f'export_{module.id}') == 'on'
-
-            perm.can_print = request.POST.get(f'print_{module.id}') == 'on'
-
-            perm.can_import = request.POST.get(f'import_{module.id}') == 'on'
-
-            perm.can_hide = request.POST.get(f'hide_{module.id}') == 'on'
-
-            perm.can_disable = request.POST.get(f'disable_{module.id}') == 'on'
-
-            perm.save()
-
-
-
-        for element in elements:
-
-            el_perm, _ = RoleElementPermission.objects.get_or_create(role=role, element=element)
-
-            el_perm.is_enabled = request.POST.get(f'element_{element.id}') == 'on'
-
-            el_perm.save()
-
-
-
-        messages.success(request, f"Role '{role.name}' updated successfully.")
-
-        return redirect('role_list')
-
-
-
-    role_perms = {p.module_id: p for p in role.permissions.all()}
-
-    role_element_perms = set(RoleElementPermission.objects.filter(role=role, is_enabled=True).values_list('element_id', flat=True))
+    elements = PermissionElement.objects.select_related('module')
+    form = RoleForm(request.POST if request.method == 'POST' else None, instance=role)
+    if form.is_bound:
+        # Keep the submitted permissions visible if the name needs correction.
+        permissions = {
+            module.pk: {
+                f'can_{action}': request.POST.get(f'{action}_{module.pk}') == 'on'
+                for action in ROLE_ACTIONS
+            }
+            for module in modules
+        }
+        enabled = {el.pk for el in elements if request.POST.get(f'element_{el.pk}') == 'on'}
+        if form.is_valid():
+            with transaction.atomic():
+                saved = form.save()
+                for module_id, flags in permissions.items():
+                    RolePermission.objects.update_or_create(
+                        role=saved, module_id=module_id, defaults=flags,
+                    )
+                for element in elements:
+                    RoleElementPermission.objects.update_or_create(
+                        role=saved, element=element, defaults={'is_enabled': element.pk in enabled},
+                    )
+            action = 'updated' if role else 'created'
+            messages.success(request, format_html("Role '{}' {} successfully.", saved.name, action))
+            return redirect('role_list')
+    elif role:
+        permissions = {p.module_id: p for p in role.permissions.all()}
+        enabled = set(role.element_permissions.filter(is_enabled=True).values_list('element_id', flat=True))
+    else:
+        permissions, enabled = {}, set()
 
     return render(request, 'authentication/rbac/role_form.html', {
-
-        'role': role,
-
-        'modules': modules,
-
-        'role_perms': role_perms,
-
-        'elements': elements,
-
-        'role_element_perms': role_element_perms
-
+        'role': role, 'form': form, 'modules': modules, 'elements': elements,
+        'role_perms': permissions, 'role_element_perms': enabled,
     })
 
 
-
-
-
 @login_required
-
 @role_required('Super Admin')
-
+@require_POST
+@transaction.atomic
 def role_clone(request, pk):
+    """Copy both permission sets, leaving accounts assigned to the original."""
+    source = get_object_or_404(Role, pk=pk)
+    if source.is_superadmin:
+        messages.error(request, 'Super Admin role cannot be cloned.')
+        return redirect('role_list')
 
-    """Deep copy of a role's permissions to a new role."""
+    form = RoleForm({
+        'name': request.POST.get('name', f'{source.name} (Copy)'),
+        'description': f"Cloned from '{source.name}'. {source.description}",
+        'is_active': source.is_active,
+    })
+    if not form.is_valid():
+        for errors in form.errors.values():
+            for error in errors:
+                messages.error(request, error)
+        return redirect('role_list')
 
-    if request.method == 'POST':
-
-        source_role = get_object_or_404(Role, pk=pk)
-
-        if source_role.is_superadmin:
-
-            messages.error(request, 'Super Admin role cannot be cloned.')
-
-            return redirect('role_list')
-
-            
-
-        new_name = request.POST.get('name', f"{source_role.name} (Copy)").strip()
-
-        
-
-        if Role.objects.filter(name=new_name).exists():
-
-            messages.error(request, f"A role named '{new_name}' already exists.")
-
-            return redirect('role_list')
-
-            
-
-        new_role = Role.objects.create(
-
-            name=new_name,
-
-            description=f"Cloned from '{source_role.name}'. {source_role.description}",
-
-            is_active=source_role.is_active
-
-        )
-
-        
-
-        # Copy permissions
-
-        for perm in source_role.permissions.all():
-
-            RolePermission.objects.create(
-
-                role=new_role,
-
-                module=perm.module,
-
-                can_view=perm.can_view,
-
-                can_add=perm.can_add,
-
-                can_edit=perm.can_edit,
-
-                can_delete=perm.can_delete,
-
-                can_approve=perm.can_approve,
-
-                can_reject=perm.can_reject,
-
-                can_export=perm.can_export,
-
-                can_print=perm.can_print,
-
-                can_import=perm.can_import,
-
-                can_hide=perm.can_hide,
-
-                can_disable=perm.can_disable,
-
-            )
-
-            
-
-        log_action(request.user, 'create', None, f"Cloned role '{source_role.name}' to '{new_role.name}'", request)
-
-        messages.success(request, f"Role '{source_role.name}' cloned to '{new_role.name}' successfully.")
-
+    clone = form.save()
+    fields = [f'can_{action}' for action in ROLE_ACTIONS]
+    RolePermission.objects.bulk_create([
+        RolePermission(role=clone, **values)
+        for values in source.permissions.values('module_id', *fields)
+    ])
+    RoleElementPermission.objects.bulk_create([
+        RoleElementPermission(role=clone, **values)
+        for values in source.element_permissions.values('element_id', 'is_enabled')
+    ])
+    log_action(request.user, 'create', None, f"Cloned role '{source.name}' to '{clone.name}'", request)
+    messages.success(request, format_html("Role '{}' cloned to '{}'.", source.name, clone.name))
     return redirect('role_list')
 
 
@@ -1047,38 +865,31 @@ def permission_overview(request, pk):
 
 
 @login_required
-
 @role_required('Super Admin')
-
+@require_POST
+@transaction.atomic
 def role_delete(request, pk):
-
-    role = get_object_or_404(Role, pk=pk)
-
+    role = get_object_or_404(Role.objects.select_for_update(), pk=pk)
     if role.is_superadmin:
-
         messages.error(request, 'Super Admin role is a protected system role and cannot be deleted.')
-
         return redirect('role_list')
 
-    assigned_users_count = UserProfile.objects.filter(role=role).count()
-    from hms.models import StaffProfile
-    assigned_staff_count = StaffProfile.objects.filter(user__profile__role=role).count()
-    total_assigned = max(assigned_users_count, assigned_staff_count)
+    # Staff roles also come from the linked user's profile.
+    total_assigned = UserProfile.objects.filter(role=role).count()
 
     if total_assigned > 0:
         log_action(request.user, 'role_delete_blocked', None,
                    f"Blocked deletion of role '{role.name}': currently assigned to {total_assigned} user(s)/staff member(s).", request)
         messages.error(
             request,
-            f"Role Protection: Cannot delete role '{role.name}' because {total_assigned} user(s) or staff member(s) are currently assigned to it. "
-            f"Please reassign all users to another role before deleting. Consider deactivating the role instead."
+            format_html("Reassign all users before deleting the role '{}'.", role.name)
         )
         return redirect('role_list')
 
     role_name = role.name
     role.delete()
     log_action(request.user, 'role_delete', None, f"Deleted role '{role_name}'", request)
-    messages.success(request, f"Role '{role_name}' deleted successfully.")
+    messages.success(request, format_html("Role '{}' deleted successfully.", role_name))
 
     return redirect('role_list')
 

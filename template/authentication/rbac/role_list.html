@@ -4,400 +4,109 @@
 {% block title %} | Role Management{% endblock %}
 
 {% block content %}
-<style>
-:root {
-  --glass-bg: rgba(255,255,255,0.04);
-  --glass-border: rgba(255,255,255,0.1);
-  --card-bg: #161b22;
-  --title-color: #f0f6ff;
-  --sub-color: rgba(255,255,255,0.5);
-  --table-border: rgba(255,255,255,0.06);
-}
+<link rel="stylesheet" href="{% static 'css/role_list.css' %}">
+<section class="roles" aria-labelledby="roles-title">
+    <header class="roles-header">
+        <div class="roles-heading">
+            <div>
+                <div class="roles-title">
+                    <h1 id="roles-title">Role Management</h1>
+                    <span class="roles-count">{{ roles|length }} role{{ roles|length|pluralize }}</span>
+                </div>
+                <p>Choose which features and actions each role can access.</p>
+            </div>
+            <a href="{% url 'role_create' %}" class="btn btn-primary">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Create Role
+            </a>
+        </div>
 
-html[data-theme="light"] {
-  --glass-bg: rgba(0, 0, 0, 0.02);
-  --glass-border: rgba(0, 0, 0, 0.08);
-  --card-bg: #ffffff;
-  --title-color: #0f172a;
-  --sub-color: #64748b;
-  --table-border: rgba(0, 0, 0, 0.06);
-}
+        {% if roles %}
+        <div class="roles-tools" role="search" aria-label="Filter roles">
+            <div class="roles-search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" id="roleSearchInput" class="form-control" aria-label="Search roles by name or description"
+                       placeholder="Search roles" aria-controls="roleTable">
+            </div>
+            <select id="roleStatus" class="form-select" aria-label="Filter by status" aria-controls="roleTable">
+                <option value="">All statuses</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+            </select>
+            <span class="roles-result" role="status">Showing <span id="visibleRoleCount">{{ roles|length }}</span> of {{ roles|length }} role{{ roles|length|pluralize }}</span>
+        </div>
+        {% endif %}
+    </header>
 
-.role-page-container {
-  padding: 1.25rem 0;
-}
-
-/* Compact Header */
-.role-header {
-  background: var(--card-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  padding: 1rem 1.25rem;
-  margin-bottom: 1.25rem;
-  transition: background-color 0.3s ease, border-color 0.3s ease;
-}
-
-.role-header-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--title-color);
-  margin-bottom: 2px;
-}
-
-.role-header-sub {
-  font-size: 0.8rem;
-  color: var(--sub-color);
-  margin-bottom: 0;
-}
-
-/* Search & Filter Toolbar */
-.role-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 1rem;
-  flex-wrap: wrap;
-}
-
-.role-search-box {
-  position: relative;
-  min-width: 260px;
-  max-width: 380px;
-  flex-grow: 1;
-}
-
-.role-search-box input {
-  background: var(--card-bg);
-  border: 1px solid var(--glass-border);
-  color: var(--title-color);
-  border-radius: 8px;
-  padding: 0.4rem 0.75rem 0.4rem 2.2rem;
-  font-size: 0.82rem;
-  transition: all 0.2s ease;
-}
-
-.role-search-box input:focus {
-  outline: none;
-  border-color: #4f9cf9;
-  box-shadow: 0 0 0 3px rgba(79,156,249,0.15);
-  background: var(--card-bg);
-  color: var(--title-color);
-}
-
-.role-search-box i {
-  position: absolute;
-  left: 0.75rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--sub-color);
-  font-size: 0.85rem;
-}
-
-/* Compact Card & Table */
-.role-card {
-  background: var(--card-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.04);
-}
-
-.role-table {
-  width: 100%;
-  margin-bottom: 0;
-  color: var(--title-color);
-  font-size: 0.82rem;
-}
-
-.role-table thead th {
-  background: var(--glass-bg);
-  color: var(--sub-color);
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 0.5rem 0.85rem;
-  border-bottom: 1px solid var(--glass-border);
-  white-space: nowrap;
-}
-
-.role-table tbody td {
-  padding: 0.55rem 0.85rem;
-  border-bottom: 1px solid var(--table-border);
-  vertical-align: middle;
-}
-
-.role-table tbody tr {
-  transition: background-color 0.15s ease;
-}
-
-.role-table tbody tr:hover {
-  background: var(--glass-bg);
-}
-
-.role-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: rgba(79,156,249,0.12);
-  color: #4f9cf9;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.95rem;
-  flex-shrink: 0;
-}
-
-.role-name {
-  font-weight: 600;
-  color: var(--title-color);
-  font-size: 0.85rem;
-}
-
-/* Dot Status Badges */
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 12px;
-}
-
-.status-pill.active {
-  background: rgba(34,197,94,0.12);
-  color: #22c55e;
-  border: 1px solid rgba(34,197,94,0.25);
-}
-
-.status-pill.inactive {
-  background: rgba(148,163,184,0.12);
-  color: #94a3b8;
-  border: 1px solid rgba(148,163,184,0.25);
-}
-
-.status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.status-pill.active .status-dot { background: #22c55e; }
-.status-pill.inactive .status-dot { background: #94a3b8; }
-
-/* System Role Badge */
-.sys-badge {
-  font-size: 0.65rem;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgba(239,68,68,0.12);
-  color: #ef4444;
-  border: 1px solid rgba(239,68,68,0.25);
-  margin-left: 6px;
-}
-
-/* Compact Action Buttons */
-.action-btn-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.btn-icon-sm {
-  padding: 0.25rem 0.5rem;
-  font-size: 0.75rem;
-  border-radius: 6px;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  transition: all 0.15s ease;
-  line-height: 1.2;
-}
-
-.btn-icon-sm i {
-  font-size: 0.8rem;
-}
-</style>
-
-<div class="container-fluid role-page-container">
-
-  <!-- Header -->
-  <div class="role-header">
-    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-      <div>
-        <h2 class="role-header-title d-flex align-items-center gap-2">
-          <i class="bi bi-shield-lock-fill text-primary" style="font-size: 1.1rem;"></i>
-          Role Management
-          <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle fs-xs ms-1">
-            {{ roles|length }} Roles
-          </span>
-        </h2>
-        <p class="role-header-sub">Configure dynamic system roles, access scopes, and granular permissions.</p>
-      </div>
-      <a href="{% url 'role_create' %}" class="btn btn-primary btn-sm px-3 rounded-2 fw-semibold">
-        <i class="bi bi-plus-lg me-1"></i> Create Role
-      </a>
-    </div>
-  </div>
-
-  <!-- Toolbar: Search -->
-  <div class="role-toolbar">
-    <div class="role-search-box">
-      <i class="bi bi-search"></i>
-      <input type="text" id="roleSearchInput" class="form-control form-control-sm" placeholder="Filter roles by name or description...">
-    </div>
-    <div class="text-muted fs-xs">
-      Showing <span id="visibleRoleCount">{{ roles|length }}</span> of {{ roles|length }} roles
-    </div>
-  </div>
-
-  <!-- Roles Table -->
-  <div class="role-card">
-    <div class="table-responsive">
-      <table class="table role-table align-middle" id="roleTable">
+    {% if roles %}
+    <table class="roles-table" id="roleTable" aria-labelledby="roles-title">
         <thead>
-          <tr>
-            <th class="ps-3" style="width: 25%;">Role Name</th>
-            <th style="width: 35%;">Description</th>
-            <th style="width: 12%;">Status</th>
-            <th style="width: 13%;">Created Date</th>
-            <th class="pe-3 text-end" style="width: 15%;">Actions</th>
-          </tr>
+            <tr>
+                <th scope="col">Role name</th>
+                <th scope="col">Description</th>
+                <th scope="col">Status</th>
+                <th scope="col">Created</th>
+                <th scope="col">Actions</th>
+            </tr>
         </thead>
         <tbody>
-          {% for role in roles %}
-          <tr class="role-row">
-            <td class="ps-3">
-              <div class="d-flex align-items-center gap-2.5">
-                <div class="role-avatar">
-                  <i class="bi bi-shield-check"></i>
-                </div>
-                <div>
-                  <span class="role-name">{{ role.name }}</span>
-                  {% if role.is_superadmin %}
-                  <span class="sys-badge">System</span>
-                  {% endif %}
-                </div>
-              </div>
-            </td>
-            <td>
-              <span class="text-muted small text-truncate d-inline-block search-desc" style="max-width: 320px; vertical-align: middle;">
-                {{ role.description|default:"No description provided." }}
-              </span>
-            </td>
-            <td>
-              {% if role.is_active %}
-              <span class="status-pill active"><span class="status-dot"></span>Active</span>
-              {% else %}
-              <span class="status-pill inactive"><span class="status-dot"></span>Inactive</span>
-              {% endif %}
-            </td>
-            <td>
-              <span class="text-muted small">{{ role.created_at|date:"M d, Y" }}</span>
-            </td>
-            <td class="pe-3 text-end">
-              <div class="action-btn-group">
-                <!-- Clone -->
-                <form action="{% url 'role_clone' role.pk %}" method="post" class="d-inline clone-form">
-                  {% csrf_token %}
-                  <input type="hidden" name="name" class="clone-name-input">
-                  <button type="submit" class="btn btn-icon-sm btn-outline-success border-0 bg-success-subtle text-success clone-btn" data-role-name="{{ role.name }}" title="Clone Role">
-                    <i class="bi bi-copy"></i>
-                    <span>Clone</span>
-                  </button>
-                </form>
-
-                <!-- Edit -->
-                <a href="{% url 'role_edit' role.pk %}" class="btn btn-icon-sm btn-outline-primary border-0 bg-primary-subtle text-primary" title="Edit Permissions">
-                  <i class="bi bi-pencil"></i>
-                  <span>Edit</span>
-                </a>
-
-                <!-- Delete with Role Protection -->
-                {% if not role.is_superadmin %}
-                  {% if role.assigned_count > 0 %}
-                  <button type="button" class="btn btn-icon-sm btn-outline-secondary border-0 bg-secondary-subtle text-muted" disabled title="Role Protection: Cannot delete while {{ role.assigned_count }} user(s) are assigned. Reassign users first.">
-                    <i class="bi bi-lock-fill"></i>
-                    <span>In Use ({{ role.assigned_count }})</span>
-                  </button>
-                  {% else %}
-                  <form action="{% url 'role_delete' role.pk %}" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete the role &quot;{{ role.name }}&quot;?');">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-icon-sm btn-outline-danger border-0 bg-danger-subtle text-danger" title="Delete Role">
-                      <i class="bi bi-trash3"></i>
-                      <span>Delete</span>
-                    </button>
-                  </form>
-                  {% endif %}
-                {% endif %}
-              </div>
-            </td>
-          </tr>
-          {% empty %}
-          <tr>
-            <td colspan="5" class="py-5 text-center text-muted">
-              <i class="bi bi-shield-slash fs-2 opacity-30 mb-2 d-block"></i>
-              <p class="mb-0 small">No roles defined yet.</p>
-            </td>
-          </tr>
-          {% endfor %}
+            {% for role in roles %}
+            <tr data-status="{{ role.is_active|yesno:'active,inactive' }}">
+                <th scope="row">
+                    <div class="roles-identity">
+                        <i class="bi bi-shield-check" aria-hidden="true"></i>
+                        <span class="role-name">{{ role.name }}</span>
+                    </div>
+                </th>
+                <td class="roles-description">{% if role.description %}<span>{{ role.description }}</span>{% else %}No description{% endif %}</td>
+                <td class="roles-state"><span>{{ role.is_active|yesno:"Active,Inactive" }}</span></td>
+                <td class="roles-date">
+                    <span>Created </span><time datetime="{{ role.created_at|date:'Y-m-d' }}">{{ role.created_at|date:"M j, Y" }}</time>
+                </td>
+                <td class="roles-actions">
+                    <div class="roles-buttons">
+                        <button type="button" data-clone="{% url 'role_clone' role.pk %}" aria-haspopup="dialog" aria-label="Clone {{ role.name }}">
+                            <i class="bi bi-copy" aria-hidden="true"></i> Clone
+                        </button>
+                        <a href="{% url 'role_edit' role.pk %}" aria-label="Edit {{ role.name }}">
+                            <i class="bi bi-pencil" aria-hidden="true"></i> Edit
+                        </a>
+                        {% if role.assigned_count %}
+                        <span class="roles-lock" title="Reassign all users before deleting this role">
+                            <i class="bi bi-lock-fill" aria-hidden="true"></i> In use ({{ role.assigned_count }})
+                            <span class="visually-hidden">Reassign all users before deleting this role</span>
+                        </span>
+                        {% else %}
+                        <button type="button" data-delete="{% url 'role_delete' role.pk %}" aria-haspopup="dialog" aria-label="Delete {{ role.name }}">
+                            <i class="bi bi-trash3" aria-hidden="true"></i> Delete
+                        </button>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
         </tbody>
-      </table>
+    </table>
+    <div class="roles-empty" id="roleNoMatches" hidden>
+        <p>No roles match your filters.</p>
+        <button type="button" class="btn btn-outline-primary" id="roleReset">Clear filters</button>
     </div>
-  </div>
-</div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Clone role prompt logic
-    const cloneForms = document.querySelectorAll('.clone-form');
-    cloneForms.forEach(form => {
-        const btn = form.querySelector('.clone-btn');
-        const input = form.querySelector('.clone-name-input');
-        form.addEventListener('submit', function(e) {
-            const orgName = btn.getAttribute('data-role-name');
-            const newName = prompt('Enter a name for the cloned role:', orgName + ' (Copy)');
-            if (newName === null) {
-                e.preventDefault();
-                return;
-            }
-            const trimmed = newName.trim();
-            if (!trimmed) {
-                alert('Role name cannot be empty.');
-                e.preventDefault();
-                return;
-            }
-            input.value = trimmed;
-        });
-    });
-
-    // Real-time table filter logic
-    const searchInput = document.getElementById('roleSearchInput');
-    const roleRows = document.querySelectorAll('#roleTable tbody tr.role-row');
-    const visibleCountEl = document.getElementById('visibleRoleCount');
-
-    if (searchInput) {
-        searchInput.addEventListener('input', function() {
-            const query = this.value.toLowerCase().trim();
-            let count = 0;
-            roleRows.forEach(row => {
-                const name = row.querySelector('.role-name')?.textContent.toLowerCase() || '';
-                const desc = row.querySelector('.search-desc')?.textContent.toLowerCase() || '';
-                if (name.includes(query) || desc.includes(query)) {
-                    row.style.display = '';
-                    count++;
-                } else {
-                    row.style.display = 'none';
-                }
-            });
-            if (visibleCountEl) visibleCountEl.textContent = count;
-        });
-    }
-});
-</script>
+    <dialog id="roleDialog" aria-labelledby="roleDialogTitle" aria-describedby="roleDialogHelp">
+        <form method="post">
+            {% csrf_token %}
+            <h2 id="roleDialogTitle"></h2>
+            <p id="roleDialogHelp"></p>
+            <label for="roleCopyName">New role name</label>
+            <input id="roleCopyName" class="form-control" name="name" required maxlength="100" pattern=".*\S.*" autocomplete="off">
+            <div class="roles-confirm">
+                <button type="button" class="btn btn-outline-secondary">Cancel</button>
+                <button type="submit" class="btn"></button>
+            </div>
+        </form>
+    </dialog>
+    <script src="{% static 'javaScript/role_list.js' %}" defer></script>
+    {% else %}
+    <div class="roles-empty">No roles yet. Create a role to start assigning permissions.</div>
+    {% endif %}
+</section>
 {% endblock %}

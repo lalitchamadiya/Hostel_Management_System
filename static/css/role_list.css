@@ -1,0 +1,168 @@
+.roles {
+    --roles-bg: #fff;
+    --roles-line: #e4eaf2;
+    --roles-sub: #536682;
+    --roles-blue: #2458c9;
+    --roles-tint: #edf3ff;
+    --roles-muted: #f1f4f8;
+    --roles-success: #08734d;
+    --roles-danger: #b92738;
+    container-type: inline-size;
+    margin: .75rem 1rem;
+    border-radius: 1rem;
+    overflow: hidden;
+    background: var(--roles-bg);
+    color: inherit;
+    box-shadow: 0 4px 14px rgb(34 56 93 / 5%);
+}
+
+.roles-header { padding: 1.25rem 1.4rem; }
+.roles-heading, .roles-title, .roles-tools, .roles-identity, .roles-buttons, .roles-confirm {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+}
+.roles-heading { justify-content: space-between; }
+.roles-title { flex-wrap: wrap; gap: .45rem .65rem; }
+.roles h1, .roles h2 { margin: 0; font-size: 1.3rem; font-weight: 700; letter-spacing: -.035em; }
+.roles-heading p, .roles-result { margin: .3rem 0 0; color: var(--roles-sub); font-size: .82rem; }
+.roles-count, .roles-state span {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .28rem .6rem;
+    color: var(--roles-blue);
+    background: var(--roles-tint);
+    font-size: .75rem;
+    font-weight: 600;
+    border-radius: 2rem;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+.roles .btn, .roles .form-control, .roles .form-select { min-height: 40px; font-size: .875rem; border-radius: .55rem; }
+.roles .btn { display: inline-flex; justify-content: center; align-items: center; gap: .45rem; padding: .5rem 1rem; white-space: nowrap; font-weight: 600; }
+.roles-tools { margin-top: 1.05rem; flex-wrap: wrap; }
+.roles-search { position: relative; flex: 1; max-width: 25rem; min-width: 0; }
+.roles-search i { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: var(--roles-sub); pointer-events: none; }
+.roles-search input { padding-left: 2.45rem; }
+.roles .form-control::placeholder { color: var(--roles-sub); opacity: .9; }
+.roles .form-select { width: 8.7rem; padding-right: 2.25rem; }
+.roles-result { margin: 0 0 0 auto; font-variant-numeric: tabular-nums; }
+
+.roles-table { width: 100%; font-size: .875rem; color: inherit; }
+.roles-table :is(th, td) {
+    padding: .95rem .75rem !important;
+    border-top: 1px solid var(--roles-line);
+    border-bottom: none;
+    vertical-align: middle;
+}
+@container (width > 54rem) {
+    .roles-table tr > :first-child { padding-left: 1.4rem !important; width: 22%; }
+    .roles-table tr > :last-child { padding-right: 1.4rem !important; text-align: right; width: 1%; }
+}
+.roles-table thead th {
+    font-size: .72rem;
+    letter-spacing: .045em;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--roles-sub);
+    background: #f6f8fc;
+    padding-block: .72rem !important;
+    white-space: nowrap;
+}
+.roles-table tbody tr:hover { background: #f8fbff; }
+.roles-identity { font-weight: 600; overflow-wrap: anywhere; }
+.roles-identity i {
+    display: grid;
+    place-items: center;
+    flex: 0 0 2.15rem;
+    height: 2.15rem;
+    border-radius: .6rem;
+    color: var(--roles-blue);
+    background: var(--roles-tint);
+    font-size: 1rem;
+}
+.roles-description, .roles-date { font-size: .82rem; color: var(--roles-sub); }
+.roles-description { overflow-wrap: anywhere; }
+.roles-date, .roles-state { white-space: nowrap; width: 1%; }
+.roles-date span { display: none; }
+.roles-state span, .roles-lock { color: var(--roles-sub); background: var(--roles-muted); }
+.roles-state span::before { content: ""; width: 6px; height: 6px; background: currentColor; border-radius: 50%; }
+.roles-table [data-status="active"] .roles-state span { background: rgb(16 185 129 / 13%); color: var(--roles-success); }
+.roles-buttons { justify-content: flex-end; gap: .45rem; }
+.roles-buttons > * {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    height: 34px;
+    padding: 0 .65rem;
+    border-radius: .5rem;
+    font-size: .8rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.roles-buttons :is(button, a) { border: 1px solid var(--roles-line); background: var(--roles-bg); color: var(--roles-sub); text-decoration: none; }
+.roles-buttons a { color: var(--roles-blue); }
+.roles-buttons > :last-child { min-width: 6.25rem; }
+.roles-buttons :is(button, a):hover { background: var(--roles-tint); border-color: currentColor; color: var(--roles-blue); }
+.roles-buttons button[data-delete] { color: var(--roles-danger); }
+.roles-buttons button[data-delete]:hover { background: rgb(239 68 68 / 10%); }
+.roles :focus-visible { outline: 2px solid var(--roles-blue); outline-offset: 2px; }
+.roles-empty { padding: 2.5rem 1rem; text-align: center; border-top: 1px solid var(--roles-line); color: var(--roles-sub); }
+.roles dialog {
+    width: min(26rem, 92vw);
+    color: #0f172a;
+    background: var(--roles-bg);
+    padding: 1.4rem;
+    border-radius: 1rem;
+    border: 1px solid var(--roles-line);
+    box-shadow: var(--shadow-md);
+    font-size: .875rem;
+    overflow-wrap: anywhere;
+}
+.roles dialog::backdrop { background: rgb(12 23 41 / 48%); }
+.roles dialog p { color: var(--roles-sub); margin: .65rem 0 1rem; }
+.roles dialog label { margin-bottom: .35rem; font-weight: 600; }
+.roles-confirm { justify-content: flex-end; margin-top: 1.35rem; }
+
+@media (max-width: 767.98px) {
+    .roles { margin: 0 .6rem; }
+}
+
+@container (max-width: 54rem) {
+    .roles-table, .roles-table tbody { display: block; }
+    .roles-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .roles-table tbody tr:not([hidden]) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: .7rem;
+        align-items: center;
+        padding: 1rem 1.4rem;
+        border-top: 1px solid var(--roles-line);
+    }
+    .roles-table tbody tr > :is(th, td) { display: block; border: 0; padding: 0 !important; width: auto; }
+    .roles-state { grid-area: 1 / 2; justify-self: end; }
+    .roles-description { grid-column: 1 / -1; }
+    .roles-date span { display: inline; }
+    .roles-buttons > * { height: 40px; }
+}
+
+@container (max-width: 38rem) {
+    .roles-header, .roles-table tbody tr:not([hidden]) { padding: 1rem; }
+    .roles-heading { align-items: stretch; flex-direction: column; }
+    .roles h1 { font-size: 1.12rem; }
+    .roles-search { min-width: 100%; }
+    .roles-actions, .roles-date { grid-column: 1 / -1; }
+    .roles-buttons { justify-content: flex-start; gap: .4rem; flex-wrap: wrap; }
+    .roles-buttons > * { flex: 1; padding-inline: .35rem; }
+}
+
+@container (max-width: 21rem) {
+    .roles .form-select { width: 8rem; padding-left: .55rem; }
+    .roles-result { font-size: .75rem; }
+    .roles-buttons i { display: none; }
+    .roles-buttons > :last-child { min-width: auto; }
+    .roles-confirm { flex-wrap: wrap; }
+    .roles-confirm .btn { flex: 1; padding-inline: .5rem; }
+}

@@ -187,7 +187,7 @@
 
                 <li class="nav-item">
 
-                    <a class="nav-link {% if page == 'role_list' %}active{% endif %}"
+                    <a class="nav-link {% if page == 'role_list' or page == 'role_create' or page == 'role_edit' %}active{% endif %}"
 
                         href="{% url 'role_list' %}" title="Roles & Permissions">
 

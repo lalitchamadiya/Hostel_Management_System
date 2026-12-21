@@ -5,25 +5,25 @@
 {% block title %} | {% if role %}Edit{% else %}Create{% endif %} Role{% endblock %}
 
 {% block content %}
-<div class="container-fluid px-3 px-md-4 py-3" style="max-width: 1300px;">
+<div class="mx-auto px-2 px-md-3 py-3" style="max-width: 1300px;">
     <!-- Page Header -->
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <div>
             <h4 class="fw-bold mb-0 text-dark">{% if role %}Edit{% else %}Create{% endif %} Role</h4>
-            <p class="text-muted small mb-0" style="font-size: 0.8rem;">Define role identity and granular module-level permissions.</p>
+            <p class="text-muted small mb-0" style="font-size: 0.8rem;">Name the role and choose its permissions.</p>
         </div>
         <a href="{% url 'role_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-1.5">
             <i class="bi bi-arrow-left me-1"></i> Back to List
         </a>
     </div>
 
-    <form method="post" class="needs-validation" novalidate>
+    <form method="post">
         {% csrf_token %}
         
         <!-- Role Identity Card (Compact) -->
         <div class="card border-0 shadow-sm rounded-3 mb-3">
             <div class="card-header bg-white border-bottom border-light-subtle py-2 px-3">
-                <div class="d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                     <div class="d-flex align-items-center gap-2">
                         <div class="avatar-xs rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width: 26px; height: 26px; font-size: 0.8rem;">
                             <i class="bi bi-info-circle"></i>
@@ -31,20 +31,22 @@
                         <h6 class="mb-0 fw-bold text-dark" style="font-size: 0.9rem;">Role Information</h6>
                     </div>
                     <div class="form-check form-switch custom-switch mb-0 d-flex align-items-center gap-2">
-                        <input class="form-check-input" type="checkbox" name="is_active" id="isActive" {% if not role or role.is_active %}checked{% endif %} style="cursor: pointer; width: 2.2em; height: 1.15em;">
-                        <label class="form-check-label small fw-semibold text-secondary" for="isActive" style="font-size: 0.8rem;">Role is Active</label>
+                        <input class="form-check-input" type="checkbox" name="is_active" id="isActive" {% if form.is_active.value %}checked{% endif %} style="cursor: pointer; width: 2.2em; height: 1.15em;">
+                        <label class="form-check-label small fw-semibold text-secondary" for="isActive" style="font-size: 0.8rem;">Active</label>
                     </div>
                 </div>
             </div>
             <div class="card-body p-3">
-                <div class="row g-2.5 align-items-center">
+                <div class="row g-2">
                     <div class="col-md-5">
-                        <label class="form-label small fw-bold text-secondary text-uppercase mb-1" style="font-size: 0.72rem; letter-spacing: 0.04em;">Role Name</label>
-                        <input type="text" name="name" class="form-control form-control-sm rounded-2" value="{{ role.name }}" placeholder="e.g. Accountant" required {% if role.is_superadmin %}readonly{% endif %}>
+                        <label class="form-label small fw-bold text-secondary text-uppercase mb-1" for="{{ form.name.id_for_label }}">Role Name</label>
+                        {{ form.name }}
+                        {% if form.name.errors %}<div class="text-danger small mt-1" role="alert">{{ form.name.errors }}</div>{% endif %}
                     </div>
                     <div class="col-md-7">
-                        <label class="form-label small fw-bold text-secondary text-uppercase mb-1" style="font-size: 0.72rem; letter-spacing: 0.04em;">Description</label>
-                        <input type="text" name="description" class="form-control form-control-sm rounded-2" value="{{ role.description }}" placeholder="Briefly describe the responsibilities of this role...">
+                        <label class="form-label small fw-bold text-secondary text-uppercase mb-1" for="{{ form.description.id_for_label }}">Description</label>
+                        {{ form.description }}
+                        {% if form.description.errors %}<div class="text-danger small mt-1" role="alert">{{ form.description.errors }}</div>{% endif %}
                     </div>
                 </div>
             </div>
@@ -63,7 +65,7 @@
                             <span class="text-muted small ms-2 d-none d-sm-inline" style="font-size: 0.78rem;">Select individual capabilities for each module.</span>
                         </div>
                     </div>
-                    <div class="d-flex gap-1.5">
+                    <div class="d-flex flex-wrap gap-2">
                         <button type="button" class="btn btn-outline-success rounded-pill px-2.5 py-0.5 btn-sm" id="btn-grant-all" style="font-size: 0.76rem;">
                             <i class="bi bi-check-all me-1"></i> Grant All
                         </button>
@@ -74,7 +76,7 @@
                 </div>
             </div>
             <div class="card-body p-0">
-                <div class="table-responsive">
+                <div class="table-responsive" tabindex="0" role="region" aria-label="Module permissions">
                     <table class="table table-sm table-hover align-middle mb-0 compact-matrix-table">
                         <thead class="bg-light border-bottom">
                             <tr>

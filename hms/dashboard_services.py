@@ -12,6 +12,7 @@ from hms.models import (
 from hms.duty_services import DutyAuthorizationService
 from room.models import HostelBuilding, Room, Bed
 from student.models import Student, Attendance, StudentFeePayment
+from leave.access import scoped_students
 from leave.models import HostelLeave
 
 
@@ -195,6 +196,12 @@ class DynamicDashboardService:
                 elif scope == 'BUILDING':
                     if a.building_id:
                         scoped_building_ids.add(a.building_id)
+                    elif a.specific_location:
+                        # Older assignments recorded the building name in the location field.
+                        matching = HostelBuilding.objects.filter(
+                            name__iexact=a.specific_location.strip(), is_archived=False,
+                        ).values_list('pk', flat=True)
+                        scoped_building_ids.update(matching)
                 elif scope == 'LOCATION':
                     if a.building_id:
                         scoped_building_ids.add(a.building_id)
@@ -291,16 +298,11 @@ class DynamicDashboardService:
 
         # ── 3. Leaves & Gate Activity KPI ──
         if ctx.can('leave', 'view'):
-            lqs = HostelLeave.objects.all()
-            if ctx.scoped_hostel_id:
-                lqs = lqs.filter(student__hostel_id=ctx.scoped_hostel_id)
-            if ctx.scoped_building_ids:
-                lqs = lqs.filter(student__allocated_beds__room__building_id__in=ctx.scoped_building_ids)
-
+            lqs = HostelLeave.objects.filter(student__in=scoped_students(ctx))
             pending_leaves = lqs.filter(status='pending').count()
-            approved_today = lqs.filter(status='approved', leave_from=today).count()
+            approved_today = lqs.filter(approval_date__date=today).exclude(status='rejected').count()
             students_outside = lqs.filter(status='approved', exit_verified=True, entry_verified=False).count()
-            pending_exits = lqs.filter(status='approved', exit_verified=False, leave_from__lte=today).count()
+            pending_exits = lqs.filter(status='approved', exit_verified=False, leave_from=today).count()
 
             kpis['leave'] = {
                 'pending_leaves': pending_leaves,
@@ -405,9 +407,7 @@ class DynamicDashboardService:
 
         # 2. Pending leaves needing approval
         if ctx.can('leave', 'approve'):
-            lqs = HostelLeave.objects.filter(status='pending').select_related('student')
-            if ctx.scoped_building_ids:
-                lqs = lqs.filter(student__allocated_beds__room__building_id__in=ctx.scoped_building_ids)
+            lqs = HostelLeave.objects.filter(status='pending', student__in=scoped_students(ctx)).select_related('student')
             lqs = lqs.order_by('-created_at')[:6]
 
             for l in lqs:
@@ -430,7 +430,7 @@ class DynamicDashboardService:
             exits = HostelLeave.objects.filter(
                 status='approved',
                 exit_verified=False,
-                leave_from__lte=today
+                leave_from=today, student__in=scoped_students(ctx),
             ).select_related('student').order_by('leave_from')[:6]
 
             for ex in exits:
@@ -442,7 +442,7 @@ class DynamicDashboardService:
                     'priority': 'critical',
                     'status': 'Awaiting Exit Verification',
                     'created_at': None,
-                    'action_url': f"/leave/gate_pass_management/",
+                    'action_url': '/leave/security/dashboard/',
                     'action_label': 'Verify Exit',
                     'leave_id': ex.id,
                     'type': 'gate_verification'
@@ -523,7 +523,7 @@ class DynamicDashboardService:
         if ctx.can('leave', 'verify'):
             actions.append({
                 'title': 'Gate Pass Verification',
-                'url': '/leave/gate_pass_management/',
+                'url': '/leave/security/dashboard/',
                 'icon': 'bi-qr-code-scan',
                 'bg': 'success',
                 'desc': 'Scan QR or verify student entry/exit'

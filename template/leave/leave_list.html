@@ -1,0 +1,82 @@
+{% extends 'leave/leave_base.html' %}
+{% block leave_content %}
+<section class="lv-card">
+    <header class="lv-header">
+        <div class="lv-heading">
+            <div>
+                <div class="lv-title"><h1>{{ title }}</h1><span class="lv-count">{{ page.paginator.count }}</span></div>
+                <p>{% block description %}{% endblock %}</p>
+            </div>
+            {% if section == 'gate_pass_management' %}
+                {% if can_verify %}<a class="btn btn-primary" href="{% url 'security_dashboard' %}"><i class="bi bi-qr-code-scan"></i> Security Gate</a>{% endif %}
+            {% elif can_add %}
+                <a class="btn btn-primary" href="{% url 'add_leave' %}"><i class="bi bi-plus-lg"></i> Add Leave</a>
+            {% endif %}
+        </div>
+        <form class="lv-search" method="get" role="search">
+            <label class="lv-query">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" name="q" class="form-control" value="{{ request.GET.q }}" aria-label="Search by student, roll number, destination or pass"
+                       placeholder="{% if section == 'gate_pass_management' %}Search by pass, student or roll{% else %}Search by name, roll or destination{% endif %}">
+            </label>
+            {% block filters %}{% endblock %}
+            <label class="lv-date">Departure <input type="date" class="form-control" name="date" value="{{ request.GET.date }}"></label>
+            <button class="btn lv-secondary"><i class="bi bi-funnel"></i> Filter</button>
+            {% if request.GET.q or request.GET.date or request.GET.status %}<a href="{{ request.path }}" class="lv-reset">Reset</a>{% endif %}
+        </form>
+    </header>
+
+    {% if page %}
+    <table class="lv-table" aria-label="{{ title }}">
+        <thead>
+            <tr>
+                <th scope="col">Student</th>
+                <th scope="col">{% if section == 'gate_pass_management' %}Pass number{% else %}Reason{% endif %}</th>
+                <th scope="col">Departure</th>
+                <th scope="col">Return</th>
+                {% if section != 'pending_leave' %}<th scope="col">Status</th>{% endif %}
+                <th scope="col">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for leave in page %}
+            <tr>
+                <th scope="row">{% include 'leave/_student.html' with student=leave.student %}</th>
+                <td class="lv-reason">
+                    {% if section == 'gate_pass_management' %}
+                        <strong>{{ leave.gate_pass.gate_pass_no|default:"QR only" }}</strong>
+                    {% else %}
+                        <span>{{ leave.reason|truncatechars:75 }}</span>
+                    {% endif %}
+                    <small>{{ leave.destination|default:"" }}</small>
+                </td>
+                <td class="lv-when"><small class="lv-mobile">Departure</small>{{ leave.leave_from|date:"d M Y" }}<small>{{ leave.start_time|time:"h:i A"|default:"—" }}</small></td>
+                <td class="lv-when"><small class="lv-mobile">Return</small>{{ leave.leave_to|date:"d M Y"|default:"—" }}<small>{{ leave.end_time|time:"h:i A"|default:"—" }}</small></td>
+                {% if section != 'pending_leave' %}<td class="lv-state">{% include 'leave/_status.html' %}</td>{% endif %}
+                <td class="lv-actions">
+                    <div class="lv-buttons">
+                        {% if leave.status == 'approved' and leave.gate_pass.status == 'Active' %}
+                        <a class="btn lv-secondary" href="{% url 'download_gate_pass' leave.gate_pass.pk %}" aria-label="Download PDF for {{ leave.student.name }}"><i class="bi bi-download"></i> PDF</a>
+                        {% endif %}
+                        <button type="button" class="btn lv-review" data-open="review-{{ leave.pk }}" aria-haspopup="dialog">
+                            {% if leave.status == 'pending' and can_approve or leave.status == 'pending' and can_reject %}Review{% else %}Details{% endif %}
+                            <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </div>
+                    {% include 'leave/_details.html' %}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% include 'leave/_pagination.html' %}
+    {% else %}
+    <div class="lv-empty">
+        <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+        {% if request.GET.q or request.GET.date or request.GET.status %}
+            No matching results. <a href="{{ request.path }}">Clear filters</a>
+        {% else %}{% block empty %}{% endblock %}{% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -10,7 +10,11 @@
         <img class="sp-qr" id="qr-code-img" src="{% url 'qr_code_image' active_pass.qr_token %}" alt="{{ active_pass.get_pass_type_display }} QR code for security">
         <h2>{{ student.name }}</h2>
         <p>{{ student.roll }}{% if leave.gate_pass %} · {{ leave.gate_pass.gate_pass_no }}{% endif %}</p>
-        <p>Show this code to security for {{ active_pass.pass_type|lower }}.</p>
+        {% if active_pass.pass_type == 'EXIT' %}
+        <p>Show this code at the gate on {{ leave.leave_from|date:"d M Y" }} for departure.</p>
+        {% else %}
+        <p>Show this code at the gate when you return.</p>
+        {% endif %}
         <small>Expires {{ active_pass.expires_at|date:"d M Y, h:i A" }}</small>
         {% elif leave.status == 'pending' %}
         <h2>Waiting for approval</h2><p>Leave requested for {{ leave.leave_from|date:"d M Y" }}. Your gate pass will appear here after approval.</p>

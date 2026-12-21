@@ -1,0 +1,5 @@
+{% load static %}
+<div class="lv-student">
+    <img src="{{ student.photo_url|default:'/static/image/User.jpg' }}" alt="" width="38" height="38" loading="lazy">
+    <div><strong>{{ student.name }}</strong><small>Roll {{ student.roll|default:"—" }}</small></div>
+</div>

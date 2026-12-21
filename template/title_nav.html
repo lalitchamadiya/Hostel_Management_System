@@ -215,6 +215,12 @@
             <li class="breadcrumb-item"><a class="text-muted text-decoration-none" href="{% url 'student_app:student_dashboard' %}"><i class="bi bi-house-door me-1"></i>Home</a></li>
             <li class="breadcrumb-item active" aria-current="page">{{ portal_title|default:"Student Portal" }}</li>
         </ol>
+        {% elif request.path|slice:":7" == '/leave/' %}
+        <ol class="breadcrumb mb-0 align-items-center small">
+            <li class="breadcrumb-item"><a class="text-muted text-decoration-none" href="/"><i class="bi bi-house-door me-1"></i>Home</a></li>
+            <li class="breadcrumb-item"><a class="text-muted text-decoration-none" href="{% url 'pending_leave' %}">Leave</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ title }}</li>
+        </ol>
         {% else %}
         <ol class="breadcrumb mb-0 align-items-center" id="dynamicBreadcrumbSelector" style="font-size: 0.8rem; font-weight: 500;"></ol>
         {% endif %}

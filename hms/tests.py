@@ -316,7 +316,7 @@ class DutyAssignmentDashboardTests(TestCase):
         # Create leave pass
         import datetime
         from django.utils import timezone
-        today_date = timezone.now().date()
+        today_date = timezone.localdate()
         self.leave_a = HostelLeave.objects.create(student=self.student_a, status='approved', exit_verified=False, leave_from=today_date)
         self.leave_b = HostelLeave.objects.create(student=self.student_b, status='approved', exit_verified=False, leave_from=today_date)
 
@@ -347,22 +347,29 @@ class DutyAssignmentDashboardTests(TestCase):
     def test_warden_dashboard_location_scoping(self):
         """Verify warden dashboard queries only return students within assigned Location scope."""
         self.client.force_login(self.warden_user)
-        response = self.client.get(reverse('warden_dashboard'))
+        # Wardens now use the shared dashboard. Different statuses make a wrong
+        # building visible even when both buildings have exactly one student.
+        self.student_b.status = 'Inactive'
+        self.student_b.save(update_fields=['status'])
+        response = self.client.get(reverse('warden_dashboard'), follow=True)
+        self.assertRedirects(response, reverse('dynamic_dashboard'))
         self.assertEqual(response.status_code, 200)
 
-        # Warden is assigned to Building A (Student A is in Building A, Student B is in Building B)
-        # The list should contain Student A, but NOT Student B
-        recent_students = response.context['recent_students']
-        student_ids = [s.student_id for s in recent_students]
-        self.assertIn(self.student_a.student_id, student_ids)
-        self.assertNotIn(self.student_b.student_id, student_ids)
+        self.assertEqual(response.context['ctx'].scoped_building_ids, [self.building_a.pk])
+        kpis = response.context['kpis']['student']
+        self.assertEqual(kpis['total'], 1)
+        self.assertEqual(kpis['active'], 1)
+        self.assertEqual(kpis['inactive'], 0)
 
     def test_security_dashboard_location_scoping(self):
         """Verify security dashboard queries only return leaves within assigned Location scope."""
         self.client.force_login(self.sec_user)
-        # Mock view permission requirement checks via context processor overrides
         response = self.client.get(reverse('security_dashboard'))
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.student_b.name)
+        self.assertNotContains(response, self.student_a.name)
+        self.assertNotContains(response, 'id="scan-start"')
+        self.assertEqual(self.client.get(reverse('security_dashboard'), {'token': 'GP-TEST'}).status_code, 403)
 
         # Security is assigned to Building B (Student B is in Building B)
         # pending_exits must filter out self.leave_a (which is Building A)

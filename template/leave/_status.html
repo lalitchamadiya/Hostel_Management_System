@@ -1,0 +1,11 @@
+{% if leave.gate_pass.status == 'Cancelled' %}
+<span class="lv-pill lv-red">Cancelled</span>
+{% elif leave.status == 'approved' %}
+    {% if leave.exit_verified %}
+        {% if leave.leave_to and leave.leave_to < today %}<span class="lv-pill lv-red">Overdue</span>
+        {% else %}<span class="lv-pill lv-amber">Outside</span>{% endif %}
+    {% elif leave.leave_from < today %}<span class="lv-pill lv-red">Exit expired</span>
+    {% else %}<span class="lv-pill lv-green">Approved</span>{% endif %}
+{% elif leave.status == 'pending' %}<span class="lv-pill lv-amber">Pending</span>
+{% elif leave.status == 'rejected' %}<span class="lv-pill lv-red">Rejected</span>
+{% else %}<span class="lv-pill">Completed</span>{% endif %}

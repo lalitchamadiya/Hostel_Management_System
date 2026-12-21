@@ -1,0 +1,43 @@
+<dialog id="review-{{ leave.pk }}" aria-labelledby="title-{{ leave.pk }}">
+    <header class="lv-heading">
+        <h2 id="title-{{ leave.pk }}">Leave request #{{ leave.pk }}</h2>
+        <button type="button" aria-label="Close" class="btn-close" data-close></button>
+    </header>
+    <div class="lv-heading">
+        {% include 'leave/_student.html' with student=leave.student %}
+        {% include 'leave/_status.html' %}
+    </div>
+    <dl class="lv-grid">
+        <div><dt>Departure</dt><dd>{{ leave.leave_from|date:"d M Y" }} {{ leave.start_time|time:"h:i A" }}</dd></div>
+        <div><dt>Return</dt><dd>{{ leave.leave_to|date:"d M Y"|default:"—" }} {{ leave.end_time|time:"h:i A" }}</dd></div>
+        <div><dt>Destination</dt><dd>{{ leave.destination|default:"—" }}</dd></div>
+        <div><dt>Transport</dt><dd>{{ leave.transport_mode|default:"—" }}</dd></div>
+        <div class="lv-full"><dt>Reason</dt><dd>{{ leave.reason }}</dd></div>
+        {% if leave.remarks %}<div class="lv-full"><dt>Remarks</dt><dd>{{ leave.remarks }}</dd></div>{% endif %}
+        <div><dt>Submitted</dt><dd>{{ leave.created_at|date:"d M Y, h:i A" }}</dd></div>
+        {% if leave.approved_by %}<div><dt>Approved by</dt><dd>{{ leave.approved_by.get_full_name|default:leave.approved_by.username }}</dd></div>{% endif %}
+        {% if leave.exit_time %}<div><dt>Verified exit</dt><dd>{{ leave.exit_time|date:"d M Y, h:i A" }}</dd></div>{% endif %}
+        {% if leave.entry_time %}<div><dt>Verified return</dt><dd>{{ leave.entry_time|date:"d M Y, h:i A" }}</dd></div>{% endif %}
+        {% if leave.gate_pass %}<div><dt>Gate pass</dt><dd>{{ leave.gate_pass.gate_pass_no }}</dd></div>{% endif %}
+    </dl>
+    {% if leave.status == 'pending' or leave.status == 'approved' %}
+    <form method="post" class="lv-buttons lv-footer">
+        {% csrf_token %}
+        <input type="hidden" name="leave_id" value="{{ leave.pk }}">
+        {% if leave.status == 'pending' %}
+            {% if can_edit %}<a class="btn lv-secondary" href="{% url 'edit_leave' leave.pk %}">Edit</a>{% endif %}
+            {% if can_reject %}<button class="btn btn-outline-danger" name="action" value="reject" data-confirm="Reject this leave request?">Reject</button>{% endif %}
+            {% if can_approve %}<button class="btn btn-primary" name="action" value="approve">Approve leave</button>{% endif %}
+        {% else %}
+            {% if leave.exit_verified %}
+                {% if can_approve %}<button class="btn lv-secondary" name="action" value="entered" data-confirm="Confirm that this student has returned in person? This will close the leave and invalidate the return code.">Record return manually</button>{% endif %}
+            {% elif can_delete %}
+                <button class="btn btn-outline-danger" name="action" value="cancel" data-confirm="Cancel the pass and withdraw this approval?">Cancel pass</button>
+            {% endif %}
+            {% if can_verify and leave.gate_pass.status == 'Active' %}
+                <a class="btn btn-primary" href="{% url 'scan_gate_pass' leave.gate_pass.gate_pass_no %}">Verify {% if leave.exit_verified %}return{% else %}exit{% endif %}</a>
+            {% endif %}
+        {% endif %}
+    </form>
+    {% endif %}
+</dialog>

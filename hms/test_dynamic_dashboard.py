@@ -298,8 +298,8 @@ class DynamicDashboardTestSuite(TestCase):
         """Authorized user can 1-click approve leave from actionable tasks."""
         leave = HostelLeave.objects.create(
             student=self.stu_a,
-            leave_from=timezone.now().date(),
-            leave_to=timezone.now().date() + datetime.timedelta(days=2),
+            leave_from=timezone.localdate(),
+            leave_to=timezone.localdate() + datetime.timedelta(days=2),
             reason='Family visit',
             status='pending'
         )
@@ -313,3 +313,11 @@ class DynamicDashboardTestSuite(TestCase):
         leave.refresh_from_db()
         self.assertEqual(leave.status, 'approved')
         self.assertEqual(leave.approved_by, self.warden_user)
+        self.assertIsNotNone(leave.approval_date)
+        self.assertEqual(leave.gate_pass.status, 'Active')
+        self.assertEqual(leave.qr_passes.get().pass_type, 'EXIT')
+        self.assertEqual(leave.attendance_marks.count(), 3)
+        verify = reverse('dashboard_quick_verify_exit', args=[leave.pk])
+        self.assertEqual(self.client.post(verify).status_code, 200)
+        self.assertEqual(self.client.post(verify).status_code, 409)
+        self.assertEqual(leave.qr_passes.get(is_used=False).pass_type, 'ENTRY')

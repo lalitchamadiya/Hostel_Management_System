@@ -1,0 +1,169 @@
+.lv {
+    container-type: inline-size;
+    margin: .75rem 1rem;
+    --lv-line: #e4eaf2;
+    --lv-sub: #536682;
+    --lv-blue: #2258cd;
+    --lv-tint: #edf3ff;
+    color: #0f172a;
+    font-size: .875rem;
+}
+.lv-card, .lv dialog {
+    background: white;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgb(34 56 93 / 5%);
+    overflow-wrap: anywhere;
+}
+.lv-header, .lv-editor { padding: 1.25rem 1.4rem; }
+.lv-heading, .lv-title, .lv-student, .lv-search, .lv-buttons, .lv-pages, .lv-date {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+}
+.lv-heading, .lv-pages { justify-content: space-between; }
+.lv-heading, .lv-title, .lv-search, .lv-buttons { flex-wrap: wrap; }
+.lv h1, .lv h2 { margin: 0; font-size: 1.3rem; font-weight: 700; letter-spacing: -.035em; }
+.lv h2 { font-size: 1.1rem; }
+.lv strong { font-weight: 600; }
+.lv small, .lv p { display: block; font-size: .81rem; color: var(--lv-sub); margin: .2rem 0 0; }
+.lv small:empty, .lv p:empty { display: none; }
+.lv a { text-decoration: none; }
+.lv a:not(.btn):hover { text-decoration: underline; }
+.lv-link, .lv-reset { color: var(--lv-blue); font-weight: 600; font-size: .82rem; }
+.lv .btn, .lv .form-control, .lv .form-select { min-height: 40px; font-size: .875rem; border-radius: .55rem; }
+.lv .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .5rem .9rem; font-weight: 600; white-space: nowrap; }
+.lv .lv-secondary { background: #fff; border: 1px solid #d4deed; color: #304567; }
+.lv .lv-review { background: var(--lv-tint); color: var(--lv-blue); }
+.lv .lv-review:hover, .lv .lv-secondary:hover { color: var(--lv-blue); border-color: var(--lv-blue); }
+.lv :focus-visible { outline: 2px solid var(--lv-blue); outline-offset: 2px; }
+.lv-search, .lv-stats, .lv-grid { margin-top: 1.1rem; }
+.lv-search > .form-control, .lv-query { min-width: 10rem; flex: 1; position: relative; }
+.lv-search .form-select { width: 9.5rem; padding-right: 2.2rem; }
+.lv-query input { padding-left: 2.4rem; }
+.lv-query i { position: absolute; top: 50%; transform: translateY(-50%); left: .85rem; color: var(--lv-sub); pointer-events: none; }
+.lv-date { font-size: .81rem; font-weight: 500; }
+.lv-date input { width: 10.4rem; padding-inline: .65rem; }
+.lv-pill, .lv-count {
+    display: inline-flex;
+    align-items: center;
+    color: var(--lv-blue);
+    background: var(--lv-tint);
+    padding: .25rem .6rem;
+    border-radius: 2rem;
+    font-size: .75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.lv-green { color: #08734d; background: #e2f7ed; }
+.lv-red { color: #b32740; background: #ffedf0; }
+.lv-amber { color: #915100; background: #fff2d6; }
+
+.lv-table { width: 100%; font-size: .86rem; }
+.lv-table :is(th, td) { padding: .9rem .7rem !important; border-top: 1px solid var(--lv-line); border-bottom: 0; vertical-align: middle; }
+.lv-table thead th {
+    color: var(--lv-sub);
+    background: #f6f8fc;
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding-block: .75rem !important;
+}
+.lv-table tbody th { font-weight: 400; }
+.lv-table tbody tr:hover { background: #f9fbff; }
+.lv-student { min-width: 0; }
+.lv-student img { border-radius: 50%; object-fit: cover; flex: none; background: var(--lv-tint); }
+.lv-student small, .lv-when small, .lv-reason small { margin-top: .05rem; }
+.lv-table .lv-mobile { display: none; }
+.lv-when { white-space: nowrap; font-size: .82rem; font-weight: 500; }
+.lv-when small { font-weight: 400; }
+.lv-buttons { justify-content: flex-end; gap: .45rem; }
+.lv-actions > .lv-buttons { flex-wrap: nowrap; }
+.lv-actions > .lv-buttons .btn, .lv-pages .btn, .lv-actions > .btn { min-height: 35px; padding: .4rem .65rem; font-size: .8rem; }
+.lv-pages { padding: .9rem 1.4rem; border-top: 1px solid var(--lv-line); font-size: .82rem; color: var(--lv-sub); }
+.lv-empty { padding: 2.35rem 1rem; text-align: center; border-top: 1px solid var(--lv-line); color: var(--lv-sub); }
+.lv-empty i { display: block; font-size: 1.6rem; color: var(--lv-blue); margin-bottom: .45rem; }
+
+.lv dialog {
+    color: #0f172a;
+    width: min(92vw, 34rem);
+    max-height: 90dvh;
+    overflow: auto;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    padding: 1.4rem;
+}
+.lv dialog::backdrop { background: rgb(13 26 48 / 48%); }
+.lv dialog header, .lv-editor > header { border-bottom: 1px solid var(--lv-line); padding-bottom: 1rem; margin-bottom: 1rem; }
+.lv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem 1.2rem; }
+.lv-grid > div { min-width: 0; }
+.lv-full { grid-column: 1 / -1; }
+.lv-grid dt, .lv-grid label { display: block; color: var(--lv-sub); font-size: .8rem; font-weight: 600; margin-bottom: .2rem; }
+.lv-grid dd { margin: 0; white-space: pre-wrap; }
+.lv-footer { border-top: 1px solid var(--lv-line); padding-top: 1rem; margin-top: 1rem; }
+.lv-footer:empty { display: none; }
+.lv-editor { max-width: 50rem; margin-inline: auto; }
+.lv .errorlist, .lv [role="alert"] { color: #af2037; margin: .5rem 0 0; padding: 0; list-style: none; }
+.lv-check { max-width: 35rem; }
+.lv-check .lv-student { margin-top: 1.25rem; font-size: 1.05rem; }
+.lv-check .lv-student img { width: 76px; height: 76px; }
+.lv-check .lv-link { display: inline-block; margin-top: 1rem; }
+.lv #scan-reader { max-width: 26rem; margin: .6rem auto 0; border-radius: .8rem; overflow: hidden; }
+.lv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .65rem; }
+.lv-stats a { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; align-items: center; padding: .65rem .8rem; font-size: .82rem; font-weight: 500; color: var(--lv-sub); border: 1px solid var(--lv-line); border-radius: .6rem; }
+.lv-stats a[aria-current] { color: var(--lv-blue); background: var(--lv-tint); border-color: #a9c5ff; }
+.lv-stats strong { font-size: 1.1rem; }
+
+@media (max-width: 767.98px) {
+    .lv { margin: 0 .6rem; }
+}
+@container (width > 55rem) {
+    .lv-table tr > :first-child { width: 24%; padding-left: 1.4rem !important; }
+    .lv-table tr > :last-child { width: 1%; padding-right: 1.4rem !important; text-align: right; white-space: nowrap; }
+    .lv-table .lv-when { width: 14%; }
+    .lv-state { width: 1%; }
+}
+
+@container (max-width: 55rem) {
+    .lv-table, .lv-table tbody { display: block; }
+    .lv-table thead { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%); }
+    .lv-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+        gap: .7rem;
+        align-items: center;
+        border-top: 1px solid var(--lv-line);
+        padding: 1rem 1.4rem;
+    }
+    .lv-table tbody tr > :is(th, td) { display: block; padding: 0 !important; border: none; }
+    .lv-table tbody th, .lv-reason { grid-column: 1 / 3; }
+    .lv-state { grid-area: 1 / 3; justify-self: end; }
+    .lv-table .lv-mobile { display: block; font-size: .74rem; }
+    .lv-when { grid-row: 3; }
+    .lv-actions { grid-area: 3 / 3; justify-self: end; }
+    .lv-query { min-width: 100%; }
+    .lv-search .form-select { flex: 1; }
+}
+@container (max-width: 38rem) {
+    .lv-header, .lv-editor, .lv-pages, .lv-table tbody tr, .lv dialog { padding: 1rem; }
+    .lv h1 { font-size: 1.13rem; }
+    .lv-header .lv-heading > .btn, .lv-search > .btn { flex: 1; }
+    .lv-search > .form-control, .lv-search .form-select, .lv-date { min-width: 100%; }
+    .lv-date { justify-content: space-between; }
+    .lv-table tbody tr { grid-template-columns: minmax(0, 1fr) auto; }
+    .lv-table tbody th { grid-column: 1; }
+    .lv-state { grid-area: 1 / 2; }
+    .lv-reason { grid-column: 1 / -1; }
+    .lv-actions { grid-area: 4 / 1 / 5 / -1; justify-self: stretch; }
+    .lv-actions > .lv-buttons .btn, .lv-actions > .btn { min-height: 40px; flex: 1; }
+    .lv-actions > .btn { width: 100%; }
+    .lv-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .lv-editor .lv-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 430px) {
+    .lv dialog .lv-buttons > * { flex: 1; }
+    .lv dialog .lv-grid { gap: .65rem; }
+}

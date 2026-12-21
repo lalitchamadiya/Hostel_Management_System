@@ -53,7 +53,13 @@
                 <td class="meta-text" style="text-align: right; color: #64748b;">ISSUE DATE: {{ gp.leave_request.approval_date|date:"d M Y" }}</td>
             </tr>
         </table>
-        {% if gp.status == 'Active' and gp.leave_request.status == 'approved' %}
+        {% if gp.status == 'Cancelled' %}
+        <div class="status-banner status-expired">Cancelled</div>
+        {% elif not gp.leave_request.exit_verified and gp.leave_request.leave_from < today %}
+        <div class="status-banner status-expired">Exit expired</div>
+        {% elif gp.leave_request.exit_verified and gp.leave_request.leave_to and gp.leave_request.leave_to < today %}
+        <div class="status-banner status-expired">Return overdue - check with the hostel office</div>
+        {% elif gp.status == 'Active' and gp.leave_request.status == 'approved' %}
         <div class="status-banner status-approved">Leave approved</div>
         {% else %}
         <div class="status-banner status-expired">{{ gp.get_status_display }} / {{ gp.leave_request.get_status_display }}</div>

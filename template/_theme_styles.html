@@ -157,8 +157,12 @@
      2. SIDEBAR NAVIGATION (side_navbar.html & student_side_navbar.html)
      ========================================================================== */
 
-  html[data-theme] .sidebar-pro .nav-link .badge.sidebar-label {
+  html[data-theme] .sidebar-pro .nav-link .badge.sidebar-label,
+  html[data-theme] .sidebar-pro .nav-link:is(.active, :hover) .badge.sidebar-label {
     color: #fff !important;
+  }
+  .sidebar-pro [aria-controls="leaveManagementCollapse"][aria-expanded="true"] .badge {
+    display: none;
   }
   /* --- Dark Mode Sidebar --- */
   html[data-theme="dark"] .sidebar-wrapper,

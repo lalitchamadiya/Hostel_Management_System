@@ -2,7 +2,7 @@ from django.test import TestCase, Client
 from django.urls import reverse
 from django.contrib.auth.models import User
 from django.utils import timezone
-from datetime import timedelta, date, time
+from datetime import timedelta, time
 from student.models import Student
 from leave.models import HostelLeave, QRPass, GatePass
 
@@ -26,8 +26,8 @@ class LeaveGatingTestCase(TestCase):
         # Create a leave request
         self.leave = HostelLeave.objects.create(
             student=self.student,
-            leave_from=date.today(),
-            leave_to=date.today() + timedelta(days=2),
+            leave_from=timezone.localdate(),
+            leave_to=timezone.localdate() + timedelta(days=2),
             start_time=time(10, 0),
             end_time=time(17, 0),
             reason='Medical Checkup',

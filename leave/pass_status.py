@@ -24,18 +24,23 @@ def latest_pass(leave):
 
 
 def pass_for_display(leave):
-    """Keep the original exit-pass fallback for older approvals with no QR record."""
+    """Fill a missing legacy stage, without reissuing any used or expired code."""
     qr = latest_pass(leave)
-    if qr or not leave or leave.status != 'approved' or leave.exit_verified or leave.entry_verified:
+    if not leave or leave.status != 'approved' or leave.entry_verified:
+        return None
+    if qr and (not leave.exit_verified or qr.pass_type == 'ENTRY'):
         return qr
     with transaction.atomic():
         current = HostelLeave.objects.select_for_update().get(pk=leave.pk)
         gate = getattr(current, 'gate_pass', None)
-        if (current.status != 'approved' or current.entry_verified or current.exit_verified
+        if (current.status != 'approved' or current.entry_verified
                 or (gate and gate.status != 'Active')):
             return None
-        expires = timezone.make_aware(datetime.combine(current.leave_from, time(23, 59, 59)))
+        kind = 'ENTRY' if current.exit_verified else 'EXIT'
+        latest = latest_pass(current)
+        if latest and (kind == 'EXIT' or current.qr_passes.filter(pass_type='ENTRY').exists()):
+            return latest
+        day = (current.leave_to or current.leave_from) if current.exit_verified else current.leave_from
+        expires = timezone.make_aware(datetime.combine(day, time(23, 59, 59)))
         if expires > timezone.now():
-            return latest_pass(current) or QRPass.objects.create(
-                leave=current, pass_type='EXIT', expires_at=expires,
-            )
+            return QRPass.objects.create(leave=current, pass_type=kind, expires_at=expires)

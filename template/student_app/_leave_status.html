@@ -1,1 +1,1 @@
-<span class="sp-status sp-{{ leave.status }}">{{ leave.get_status_display }}</span>
+<span class="sp-status sp-{{ leave.status }}">{% if leave.gate_pass.status == 'Cancelled' %}Cancelled{% elif leave.status == 'approved' and leave.exit_verified %}Outside{% else %}{{ leave.get_status_display }}{% endif %}</span>

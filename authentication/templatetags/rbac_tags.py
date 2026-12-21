@@ -128,6 +128,9 @@ def sidebar_page(name):
     """Highlight the owning menu item on detail and edit pages."""
     if name in {'student_create', 'create_student', 'update_student', 'view_student', 'delete_student'}:
         return 'student_list'
+    if name in {'edit_leave', 'check_enrollment', 'scan_gate_pass'}:
+        return {'edit_leave': 'pending_leave', 'check_enrollment': 'add_leave',
+                'scan_gate_pass': 'security_dashboard'}[name]
     if name in {'edit_room', 'delete_room'}:
         return 'room_manage'
     for prefix, index in (

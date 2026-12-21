@@ -17,7 +17,7 @@ from leave.models import GatePass, HostelLeave
 from leave.pass_status import available_to_student, latest_pass, pass_for_display
 from student.forms import StudentSelfUpdateForm
 from student.models import Student
-from .forms import LeaveRequestForm
+from leave.forms import LeaveRequestForm
 
 
 def student_required(view):
@@ -67,7 +67,7 @@ WEEKLY_MENU = (
 
 @student_required
 def student_dashboard(request, student):
-    recent = HostelLeave.objects.filter(student=student).order_by('-created_at', '-pk')[:5]
+    recent = HostelLeave.objects.filter(student=student).select_related('gate_pass').order_by('-created_at', '-pk')[:5]
     leave = open_leaves(student).select_related('gate_pass').first()
     qr = latest_pass(leave)
     pass_label = 'No active pass'
@@ -141,21 +141,9 @@ def change_password(request, student):
 @student_required
 def student_leave_request(request, student):
     form = LeaveRequestForm(request.POST if request.method == 'POST' else None)
-    if request.method == 'POST' and form.is_valid():
-        with transaction.atomic():
-            # Two submissions for the same student must check the same open request.
-            Student.objects.select_for_update().get(pk=student.pk)
-            if not open_leaves(student).exists():
-                data = form.cleaned_data
-                HostelLeave.objects.create(
-                    student=student, leave_from=data['leave_date'], leave_to=data['return_date'],
-                    start_time=data['start_time'], end_time=data['end_time'],
-                    total_days=max(1, (data['return_date'] - data['leave_date']).days),
-                    destination=data['destination'], transport_mode=data['transport_mode'],
-                    reason=data['reason'], remarks=data['remarks'],
-                )
-                messages.success(request, 'Leave request submitted.')
-                return redirect('student_app:student_leave_details')
+    if request.method == 'POST' and form.is_valid() and form.submit(student):
+        messages.success(request, 'Leave request submitted.')
+        return redirect('student_app:student_leave_details')
     return portal(request, 'student_leave_request', 'Request Leave',
                   form=form, current=open_leaves(student).first())
 
@@ -175,7 +163,7 @@ def pass_context(request, leave):
             'has_pass': True, 'pass_id': qr.pk, 'pass_type': qr.pass_type,
             'is_used': False, 'qr_token': str(qr.qr_token),
             'qr_url': request.build_absolute_uri(reverse('qr_code_image', kwargs={'qr_token': qr.qr_token})),
-            'expires_at': qr.expires_at.strftime('%Y-%m-%d %H:%M:%S'),
+            'expires_at': timezone.localtime(qr.expires_at).isoformat(),
         }
     return {
         'has_pass': False, 'is_used': bool(qr and qr.is_used),

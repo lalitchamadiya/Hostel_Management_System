@@ -1,224 +1,41 @@
-{% extends 'base.html' %}
-{% load static %}
-
-{% block title %} | Initiate Leave Request{% endblock %}
-
-{% block content %}
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-<style>
-    body { font-family: 'Outfit', sans-serif; }
-    
-    .glass-card {
-        background: var(--card-bg, rgba(255,255,255,0.7));
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border: 1px solid var(--header-border, rgba(255,255,255,0.4));
-        border-radius: 1.25rem;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.06);
-    }
-
-    .form-label {
-        font-size: 0.75rem;
-        font-weight: 700;
-        color: var(--text-muted, #64748b);
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        margin-bottom: 0.5rem;
-    }
-
-    .form-control, .form-select {
-        border-radius: 0.75rem;
-        border: 1px solid var(--header-border, #e2e8f0) !important;
-        padding: 0.6rem 1rem;
-        font-size: 0.9rem;
-        background: var(--input-bg, rgba(255,255,255,0.9)) !important;
-        color: var(--text-main, #1e293b) !important;
-    }
-    .form-control:focus, .form-select:focus {
-        border-color: #f43f5e !important;
-        box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.1) !important;
-    }
-
-    .avatar-workspace {
-        width: 140px; height: 140px;
-        position: relative;
-        padding: 8px;
-        background: var(--card-bg, white);
-        border-radius: 50%;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.08);
-        margin: 0 auto;
-    }
-    .avatar-workspace img {
-        width: 100%; height: 100%;
-        border-radius: 50%;
-        object-fit: cover;
-        border: 4px solid var(--body-bg, #f8fafc);
-    }
-
-    .awaiting-placeholder {
-        width: 120px; height: 120px;
-        background: var(--card-bg, #f1f5f9);
-        border: 2px dashed var(--header-border, #e2e8f0);
-        border-radius: 50%;
-        display: flex; align-items: center; justify-content: center;
-    }
-    html[data-theme="dark"] .awaiting-placeholder { border-color: rgba(255,255,255,0.15); background: rgba(255,255,255,0.05); }
-
-    .btn-initiate {
-        background: #10b981; border: none; color: white;
-        font-weight: 700; border-radius: 0.75rem;
-        transition: all 0.2s ease;
-    }
-    .btn-initiate:hover {
-        background: #059669;
-        box-shadow: 0 4px 12px rgba(16,185,129,0.2);
-        transform: translateY(-1px);
-    }
-    .btn-submit-request {
-        background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-        border: none; color: white;
-        font-weight: 700; border-radius: 0.75rem;
-        padding: 0.85rem;
-        transition: all 0.2s ease;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-    }
-    .btn-submit-request:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 15px rgba(99,102,241,0.3);
-    }
-
-    @media (max-width: 640px) {
-        .col-md-4.border-end { border-right: none !important; border-bottom: 1px solid var(--header-border, #e2e8f0); padding-bottom: 1rem; }
-        .avatar-workspace { width: 100px; height: 100px; }
-    }
-</style>
-
-<div class="container-fluid py-4">
-    
-    <!-- Modern Header -->
-    <div class="d-flex align-items-center justify-content-between mb-4 px-2 flex-wrap gap-2">
-        <div>
-            <h2 class="fw-bold mb-0" style="letter-spacing:-0.02em; color:var(--text-main,#1e293b);">Add Leave Request</h2>
-            <p class="small mb-0" style="color:var(--text-muted,#64748b);">Initiate a new leave application for registered students</p>
+{% extends 'leave/leave_base.html' %}
+{% block leave_content %}
+<section class="lv-card lv-editor">
+    <header class="lv-heading">
+        <h1>{{ title }}</h1>
+        <a class="lv-link" href="{% url 'pending_leave' %}">Pending requests</a>
+    </header>
+    {% if student %}
+        <div class="lv-heading">
+            {% include 'leave/_student.html' %}
+            {% if not leave %}<a class="lv-link" href="{% url 'add_leave' %}">Change student</a>{% endif %}
         </div>
-    </div>
-
-    {% include 'leave/leave_nav.html' %}
-
-    <div class="row g-4">
-        <!-- Left: Search Panel -->
-        <div class="col-lg-4">
-            <div class="glass-card p-4 h-100">
-                <div class="d-flex align-items-center gap-2 mb-4">
-                    <i class="bi bi-search text-rose fs-4"></i>
-                    <h5 class="fw-bold mb-0">Search Resident</h5>
+        <form method="post" action="{% if leave %}{% url 'edit_leave' leave.pk %}{% else %}{% url 'add_leave' %}{% endif %}">
+            {% csrf_token %}
+            {% if not leave %}<input type="hidden" name="enrollment_number" value="{{ student.roll }}">{% endif %}
+            {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="lv-grid">
+            {% for field in form %}
+                <div {% if field.name == 'reason' or field.name == 'remarks' %}class="lv-full"{% endif %}>
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.errors %}<div id="{{ field.auto_id }}_error" role="alert">{{ field.errors }}</div>{% endif %}
                 </div>
-                
-                <form method="post" action="{% url 'check_enrollment' %}">
-                    {% csrf_token %}
-                    <div class="mb-3">
-                        <label class="form-label">Enrollment Number</label>
-                        <input type="text" name="enrollment_number" class="form-control" placeholder="Enter Roll / ID..." required>
-                        <p class="text-muted x-small mt-2">Example: 220431027</p>
-                    </div>
-                    <button type="submit" class="btn btn-initiate w-100 p-2 shadow-sm mt-2">
-                        <i class="bi bi-person-check-fill me-2"></i>Verify Resident
-                    </button>
-                </form>
-
-                {% if error_message %}
-                <div class="alert alert-danger border-0 rounded-3 small mt-4 shadow-sm">
-                    <i class="bi bi-exclamation-triangle me-2"></i>{{ error_message }}
-                </div>
-                {% endif %}
+            {% endfor %}
             </div>
-        </div>
-
-        <!-- Right: Request Workspace -->
-        <div class="col-lg-8">
-            <div class="glass-card p-4 h-100">
-                {% if student_details %}
-                <div class="d-flex align-items-center gap-2 mb-4">
-                    <i class="bi bi-journal-plus text-primary fs-4"></i>
-                    <h5 class="fw-bold mb-0">Leave Application Workspace</h5>
-                </div>
-
-                <form method="post" action="{% url 'add_leave' %}">
-                    {% csrf_token %}
-                    
-                    <div class="row g-4 align-items-center">
-                        <div class="col-md-4 text-center border-end border-light">
-                            <div class="avatar-workspace mb-3">
-                                <img src="{% if student_details.photo %}{{ student_details.photo.url }}{% else %}{% static 'image/User.jpg' %}{% endif %}" alt="Avatar">
-                            </div>
-                            <h6 class="fw-bold text-dark mb-1">{{ student_details.name }}</h6>
-                            <span class="badge bg-light text-muted border px-3 rounded-pill fw-bold" style="font-size: 0.7rem;">ID: {{ student_details.roll }}</span>
-                        </div>
-
-                        <div class="col-md-8">
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">Contact Reference</label>
-                                    <input type="text" class="form-control bg-light" value="{{ student_details.phone_number }}" disabled>
-                                    <input type="hidden" name="enrollment_number" value="{{ student_details.roll }}">
-                                    <input type="hidden" name="user_name" value="{{ student_details.name }}">
-                                    <input type="hidden" name="contact_no" value="{{ student_details.phone_number }}">
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Leave Start Date</label>
-                                    <input type="date" name="leave_date" class="form-control" required>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Return Date</label>
-                                    <input type="date" name="return_date" class="form-control" required>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Departure Time</label>
-                                    <input type="time" name="start_time" class="form-control" required>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Expected Return Time</label>
-                                    <input type="time" name="end_time" class="form-control" required>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Destination Address</label>
-                                    <input type="text" name="destination" class="form-control" placeholder="Where are you going?" required>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Mode of Transport</label>
-                                    <input type="text" name="transport_mode" class="form-control" placeholder="Bus, Train, Flight, etc." required>
-                                </div>
-                                <div class="col-12">
-                                    <label class="form-label">Primary Reason for Leave</label>
-                                    <textarea name="reason" class="form-control" rows="2" placeholder="Explain the context of this leave request..." required></textarea>
-                                </div>
-                                <div class="col-12">
-                                    <label class="form-label">Additional Remarks (Optional)</label>
-                                    <textarea name="remarks" class="form-control" rows="2" placeholder="Any other details security should know..."></textarea>
-                                </div>
-                                <div class="col-12 mt-4">
-                                    <button type="submit" class="btn btn-submit-request w-100 shadow">
-                                        <i class="bi bi-send-check me-2"></i>Finalize & Submit Request
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </form>
-                {% else %}
-                <div class="d-flex flex-column align-items-center justify-content-center h-100 text-center p-4 p-lg-5">
-                    <div class="awaiting-placeholder mb-4">
-                        <i class="bi bi-person-badge-fill display-4" style="color:var(--text-muted,#94a3b8);"></i>
-                    </div>
-                    <h5 class="fw-bold" style="color:var(--text-main,#1e293b);">Awaiting Identification</h5>
-                    <p class="small px-lg-5" style="color:var(--text-muted,#64748b);">Please enter a valid student enrollment number in the left panel to load the application workspace.</p>
-                </div>
-                {% endif %}
+            <div class="lv-footer lv-buttons">
+                <a class="btn lv-secondary" href="{% url 'pending_leave' %}">Cancel</a>
+                <button class="btn btn-primary">{% block submit %}Submit request{% endblock %}</button>
             </div>
-        </div>
-    </div>
-</div>
-
+        </form>
+    {% else %}
+        <p>Find a student by roll number to start a leave request.</p>
+        <form method="post" action="{% url 'check_enrollment' %}" class="lv-search">
+            {% csrf_token %}
+            <input type="text" name="enrollment_number" aria-label="Student roll number" class="form-control" value="{{ roll }}" placeholder="Enter roll number" maxlength="50" required>
+            <button class="btn btn-primary"><i class="bi bi-search"></i> Find student</button>
+        </form>
+        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    {% endif %}
+</section>
 {% endblock %}

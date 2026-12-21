@@ -534,6 +534,11 @@ class Attendance(models.Model):
         ('On Leave', 'On Leave'),
     ]
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='attendance_records')
+    # Only automatic marks linked to this leave can be withdrawn on cancellation.
+    source_leave = models.ForeignKey(
+        'leave.HostelLeave', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='attendance_marks',
+    )
     date = models.DateField(default=timezone.now)
     status = models.CharField(max_length=20, choices=ATTENDANCE_CHOICES, default='Present')
     marked_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)

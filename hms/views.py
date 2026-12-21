@@ -1683,56 +1683,30 @@ def dashboard_save_widgets(request):
 
 @login_required(login_url='/authentication/login')
 def dashboard_quick_approve_leave(request, leave_id):
-    """1-click leave approval from dashboard actionable queue."""
-    if request.method != 'POST':
-        return JsonResponse({'status': 'error', 'message': 'POST method required'}, status=405)
-
-    ctx = DynamicDashboardService.build_user_dashboard_context(request.user)
-    if not ctx.can('leave', 'approve'):
-        return JsonResponse({'status': 'error', 'message': 'Forbidden: missing leave approve permission'}, status=403)
-
-    leave = get_object_or_404(HostelLeave, pk=leave_id)
-    if ctx.scoped_building_ids:
-        bed = Bed.objects.filter(student=leave.student).select_related('room__building').first()
-        if bed and bed.room.building_id not in ctx.scoped_building_ids:
-            return JsonResponse({'status': 'error', 'message': 'Unauthorized: student is outside your assigned building scope'}, status=403)
-
-    leave.status = 'approved'
-    leave.approved_by = request.user
-    leave.approved_at = timezone.now()
-    leave.save()
-
-    AuditLog.objects.create(
-        actor=request.user,
-        target_user=getattr(leave.student, 'user', None),
-        action='gate_pass',
-        details=f"Quick approved leave #{leave.id} for {leave.student.name} via Dynamic Dashboard"
-    )
-
-    return JsonResponse({'status': 'success', 'message': f'Leave for {leave.student.name} approved successfully.'})
+    return _dashboard_leave_action(request, leave_id, 'approve')
 
 
-@login_required(login_url='/authentication/login')
+@login_required(login_url='login')
 def dashboard_quick_verify_exit(request, leave_id):
-    """1-click gate exit verification from dashboard actionable queue."""
+    return _dashboard_leave_action(request, leave_id, 'verify')
+
+
+def _dashboard_leave_action(request, leave_id, action):
+    from leave.access import can, visible_students
+    from leave.services import LeaveError, process_leave_action, verify_crossing
+
     if request.method != 'POST':
         return JsonResponse({'status': 'error', 'message': 'POST method required'}, status=405)
-
-    ctx = DynamicDashboardService.build_user_dashboard_context(request.user)
-    if not ctx.can('leave', 'verify'):
-        return JsonResponse({'status': 'error', 'message': 'Forbidden: missing leave verify permission'}, status=403)
-
+    if not can(request.user, action):
+        return JsonResponse({'status': 'error', 'message': 'Permission denied.'}, status=403)
     leave = get_object_or_404(HostelLeave, pk=leave_id)
-    leave.exit_verified = True
-    leave.exit_verified_by = request.user
-    leave.exit_time = timezone.now()
-    leave.save()
-
-    AuditLog.objects.create(
-        actor=request.user,
-        target_user=getattr(leave.student, 'user', None),
-        action='gate_pass',
-        details=f"Quick verified gate exit for {leave.student.name} via Dynamic Dashboard"
-    )
-
-    return JsonResponse({'status': 'success', 'message': f'Gate exit verified for {leave.student.name}.'})
+    if not visible_students(request).filter(pk=leave.student_id).exists() or not can(request.user, action, leave.student):
+        return JsonResponse({'status': 'error', 'message': 'Outside your assigned area.'}, status=403)
+    try:
+        if action == 'approve':
+            message = process_leave_action(request, leave, 'approve')
+        else:
+            message = verify_crossing(request, leave.pk)
+    except LeaveError as exc:
+        return JsonResponse({'status': 'error', 'message': str(exc)}, status=409)
+    return JsonResponse({'status': 'success', 'message': message})

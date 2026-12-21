@@ -208,12 +208,15 @@ def leave_context(request):
         request._leave_context_cache = res
         return res
     try:
+        from leave.access import can, is_student, visible_students
         from leave.models import HostelLeave
-        if hasattr(request.user, 'profile') and request.user.profile.role and request.user.profile.role.name == 'Student':
-            count = HostelLeave.objects.filter(student__user=request.user, status='pending').count()
-        else:
-            count = HostelLeave.objects.filter(status='pending').count()
-        res = {'pending_leave_count': count}
+        count = 0
+        if is_student(request.user) or can(request.user, 'view'):
+            count = HostelLeave.objects.filter(student__in=visible_students(request), status='pending').count()
+        res = {
+            'pending_leave_count': count,
+            'can_add_leave': can(request.user, 'add'),
+        }
     except Exception:
         res = {'pending_leave_count': 0}
     request._leave_context_cache = res
